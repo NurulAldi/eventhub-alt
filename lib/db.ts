@@ -208,6 +208,14 @@ export async function initSchema(): Promise<void> {
     await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verification_token_hash TEXT;`);
     await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verification_expires_at TIMESTAMP WITH TIME ZONE;`);
     await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS pending_email VARCHAR(255);`);
+    await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS password_reset_token_hash TEXT;`);
+    await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS password_reset_expires_at TIMESTAMP WITH TIME ZONE;`);
+    await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 1;`);
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_users_password_reset_token
+      ON users (password_reset_token_hash)
+      WHERE password_reset_token_hash IS NOT NULL;
+    `);
     await client.query(`
       CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower_unique
       ON users (LOWER(email));

@@ -73,7 +73,7 @@ export async function getUserWishlistEventIds(userId: string): Promise<string[]>
      WHERE w.user_id = $1
        AND e.archived_at IS NULL
        AND e.status IN (${activeStatusList})
-       AND (e.event_type = 'information' OR COALESCE(e.listing_expires_at, e.event_ends_at + INTERVAL '7 days') > CURRENT_TIMESTAMP)
+       AND (e.event_type = 'information' OR e.event_ends_at + INTERVAL '7 days' > CURRENT_TIMESTAMP)
      ORDER BY w.created_at DESC`,
     [userId]
   );
@@ -94,7 +94,7 @@ export async function getUserWishlistEvents(userId: string): Promise<Event[]> {
     WHERE w.user_id = $1
       AND e.archived_at IS NULL
       AND e.status IN (${activeStatusList})
-      AND (e.event_type = 'information' OR COALESCE(e.listing_expires_at, e.event_ends_at + INTERVAL '7 days') > CURRENT_TIMESTAMP)
+      AND (e.event_type = 'information' OR e.event_ends_at + INTERVAL '7 days' > CURRENT_TIMESTAMP)
     ORDER BY w.created_at DESC;
   `;
   const rows = await query<DatabaseEventRow>(sql, [userId]);
@@ -114,7 +114,7 @@ export async function isEventInWishlist(userId: string, eventId: string): Promis
      WHERE w.user_id = $1 AND w.event_id = $2
        AND e.archived_at IS NULL
        AND e.status IN (${activeStatusList})
-       AND (e.event_type = 'information' OR COALESCE(e.listing_expires_at, e.event_ends_at + INTERVAL '7 days') > CURRENT_TIMESTAMP)`,
+       AND (e.event_type = 'information' OR e.event_ends_at + INTERVAL '7 days' > CURRENT_TIMESTAMP)`,
     [userId, eventId]
   );
   return !!row;
@@ -137,10 +137,9 @@ export async function toggleUserWishlist(
     status: string;
     event_type: string;
     event_ends_at: Date | string | null;
-    listing_expires_at: Date | string | null;
     archived_at: Date | string | null;
   }>(
-    `SELECT id, status, event_type, event_ends_at, listing_expires_at, archived_at FROM events WHERE id = $1`,
+    `SELECT id, status, event_type, event_ends_at, archived_at FROM events WHERE id = $1`,
     [eventId]
   );
   if (!event) {
@@ -160,11 +159,9 @@ export async function toggleUserWishlist(
     return { isInWishlist: false };
   } else {
     // Event yang tidak aktif tidak boleh masuk wishlist.
-    const effectiveExpiryMs = event.listing_expires_at
-      ? new Date(event.listing_expires_at).getTime()
-      : event.event_ends_at
-        ? new Date(event.event_ends_at).getTime() + 7 * 24 * 60 * 60 * 1000
-        : null;
+    const effectiveExpiryMs = event.event_ends_at
+      ? new Date(event.event_ends_at).getTime() + 7 * 24 * 60 * 60 * 1000
+      : null;
     if (
       event.archived_at ||
       (event.event_type !== "information" && (effectiveExpiryMs === null || effectiveExpiryMs <= Date.now())) ||
@@ -195,7 +192,7 @@ export async function addToUserWishlist(userId: string, eventId: string): Promis
      WHERE id = $2
        AND archived_at IS NULL
        AND status IN (${activeStatusList})
-       AND (event_type = 'information' OR COALESCE(listing_expires_at, event_ends_at + INTERVAL '7 days') > CURRENT_TIMESTAMP)
+       AND (event_type = 'information' OR event_ends_at + INTERVAL '7 days' > CURRENT_TIMESTAMP)
      ON CONFLICT (user_id, event_id) DO NOTHING
      RETURNING event_id`,
     [userId, eventId]

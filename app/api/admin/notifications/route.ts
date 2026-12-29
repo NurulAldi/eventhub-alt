@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authErrorResponse, requireAdmin } from "@/lib/auth";
-import { isUuid } from "@/lib/monetization/orders";
+import { isUuid } from "@/lib/validations";
 import { createUserNotification } from "@/lib/services/notification-service";
 
 export async function POST(request: NextRequest) {

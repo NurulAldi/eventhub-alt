@@ -30,7 +30,6 @@ export default function AdminDashboardPage() {
       : null;
   const [revisionNote, setRevisionNote] = useState<{ event: Event; note: string } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Event | null>(null);
-  const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [updatingStatusIds, setUpdatingStatusIds] = useState<Set<string>>(() => new Set());
   const [deletingIds, setDeletingIds] = useState<Set<string>>(() => new Set());
@@ -130,17 +129,12 @@ export default function AdminDashboardPage() {
   // Action: Open Delete Event Confirmation
   const handleDeleteEvent = (event: Event) => {
     if (deletingIds.has(event.id)) return;
-    setDeleteStep(1);
     setDeleteTarget(event);
   };
 
   // Action: Confirm Delete Event (API)
   const confirmDeleteEvent = async () => {
     if (!deleteTarget) return;
-    if (Boolean(deleteTarget.listingExpiresAt) && deleteStep === 1) {
-      setDeleteStep(2);
-      return;
-    }
     const { id, title } = deleteTarget;
     if (deletingIds.has(id)) return;
     setDeletingIds((prev) => new Set(prev).add(id));
@@ -149,11 +143,9 @@ export default function AdminDashboardPage() {
       setEventList((prev) => prev.filter((e) => e.id !== id));
       setViewDetailEvent((current) => (current?.id === id ? null : current));
       setDeleteTarget(null);
-      setDeleteStep(1);
       showFeedback("success", `Event "${title}" berhasil dihapus.`);
     } catch (err) {
       setDeleteTarget(null);
-      setDeleteStep(1);
       showFeedback("error", err instanceof Error ? err.message : "Gagal menghapus event.");
     } finally {
       setDeletingIds((prev) => {
@@ -515,11 +507,6 @@ export default function AdminDashboardPage() {
                                 ))}
                               </select>
                             )}
-                            {Boolean(evt.listingExpiresAt) && (
-                              <span className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-700">
-                                Diperpanjang
-                              </span>
-                            )}
                           </div>
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -829,54 +816,27 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
-      {/* Pop-up Konfirmasi Hapus Event (2 langkah jika status Diperpanjang) */}
+      {/* Pop-up Konfirmasi Hapus Event */}
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         onClose={() => {
           setDeleteTarget(null);
-          setDeleteStep(1);
         }}
         onConfirm={confirmDeleteEvent}
-        variant={
-          deleteTarget?.listingExpiresAt && deleteStep === 1
-            ? "warning"
-            : "danger"
-        }
-        title={
-          deleteTarget?.listingExpiresAt
-            ? deleteStep === 1
-              ? "Hapus Event Status Diperpanjang? (1/2)"
-              : "Konfirmasi Akhir Penghapusan (2/2)"
-            : "Hapus Event dari Database?"
-        }
-        description={
-          deleteTarget?.listingExpiresAt
-            ? deleteStep === 1
-              ? "Event atau informasi ini sedang dalam status Diperpanjang. Menghapusnya akan menghentikan masa tayang aktif yang telah diperpanjang."
-              : "Apakah Anda benar-benar yakin ingin menghapus permanen event/informasi berstatus Diperpanjang ini dari database?"
-            : "Event yang dihapus akan hilang dari daftar publik, pencarian, serta dashboard admin."
-        }
+        variant="danger"
+        title="Hapus Event dari Database?"
+        description="Event yang dihapus akan hilang dari daftar publik, pencarian, serta dashboard admin."
         subject={
           deleteTarget
             ? {
-                label: `${deleteTarget.category} · ${deleteTarget.date}${
-                  deleteTarget.listingExpiresAt ? " · Status: Diperpanjang" : ""
-                }`,
+                label: `${deleteTarget.category} · ${deleteTarget.date}`,
                 title: deleteTarget.title,
                 subtitle: `Penyelenggara: ${deleteTarget.organizer} (ID #${deleteTarget.id})`,
               }
             : undefined
         }
-        warningText={
-          deleteTarget?.listingExpiresAt && deleteStep === 1
-            ? "Diperlukan dua kali konfirmasi untuk menghapus event/informasi yang sedang dalam status Diperpanjang."
-            : "Tindakan ini bersifat permanen dan tidak dapat dibatalkan setelah dikonfirmasi."
-        }
-        confirmLabel={
-          deleteTarget?.listingExpiresAt && deleteStep === 1
-            ? "Lanjutkan Konfirmasi"
-            : "Ya, Hapus Event"
-        }
+        warningText="Tindakan ini bersifat permanen dan tidak dapat dibatalkan setelah dikonfirmasi."
+        confirmLabel="Ya, Hapus Event"
         cancelLabel="Batal"
         isLoading={deleteTarget ? deletingIds.has(deleteTarget.id) : false}
         loadingLabel="Menghapus..."

@@ -15,9 +15,9 @@ const HIGHLIGHTS = [
       "Menghimpun informasi lomba, seminar, webinar, beasiswa, workshop, dan kegiatan organisasi mahasiswa dari berbagai perguruan tinggi di Indonesia.",
   },
   {
-    title: "Promosi Terstruktur",
+    title: "Publikasi Terstruktur",
     description:
-      "Membantu panitia dan organisasi kampus menjangkau peserta lebih luas melalui layanan hak posting, perpanjangan masa tayang, serta fitur promosi prioritas.",
+      "Membantu panitia dan organisasi kampus menjangkau peserta lebih luas melalui publikasi informasi kegiatan yang terorganisasi rapi.",
   },
   {
     title: "Kurasi & Moderasi Aktif",
@@ -33,14 +33,14 @@ const SERVICES = [
       "Pencarian terpusat berdasarkan kategori, format pelaksanaan, jadwal kalender, dan lokasi kegiatan mahasiswa.",
   },
   {
-    name: "Akses Posting Penyelenggara",
+    name: "Pengajuan Event Penyelenggara",
     detail:
-      "Paket langganan hak posting (bulanan dan tahunan) bagi UKM, BEM, himpunan mahasiswa, dan penyelenggara kegiatan kampus.",
+      "Fasilitas pengajuan publikasi kegiatan bagi UKM, BEM, himpunan mahasiswa, dan penyelenggara kegiatan kampus.",
   },
   {
-    name: "Perpanjangan & Fitur Prioritas",
+    name: "Pendaftaran & Pengingat",
     detail:
-      "Layanan tambahan untuk memperpanjang durasi penayangan event serta meningkatkan visibilitas pada daftar unggulan.",
+      "Fitur pendaftaran peserta, wishlist kegiatan, serta notifikasi pengingat jadwal event mahasiswa.",
   },
 ];
 

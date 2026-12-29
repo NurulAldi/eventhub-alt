@@ -1,7 +1,6 @@
 "use client";
 
 import { DragEvent, FormEvent, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { apiCreateEvent, apiGetEventById, apiUpdateEvent } from "@/lib/api";
@@ -665,36 +664,6 @@ function EventSubmissionContent() {
         <div role="alert" className="fixed top-24 left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-lg">
           {error}
         </div>
-      )}
-      {!editingEventId && user?.role === "user" && user?.postingAccess && (
-        user.postingAccess.active ? (
-          user.postingAccess.enforced ? (
-            <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-              Akses posting aktif sampai{" "}
-              {new Date(user.postingAccess.expiresAt as string).toLocaleString("id-ID", {
-                dateStyle: "long",
-                timeStyle: "short",
-              })}
-              . Akses ini bukan verifikasi identitas; setiap pengajuan tetap menunggu review admin.
-            </div>
-          ) : null
-        ) : user.postingAccess.enforced ? (
-          <div role="alert" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            Akses posting Anda belum aktif atau sudah kedaluwarsa, sehingga pengajuan event baru akan ditolak. Silakan{" "}
-            <Link href="/langganan" className="font-bold underline">
-              beli hak posting
-            </Link>{" "}
-            atau hubungi admin.
-          </div>
-        ) : (
-          <div className="mb-6 rounded-xl border border-[#E4DCCF] bg-[#FFFCF6] px-4 py-3 text-sm text-[#29374A]">
-            Belum memiliki hak posting?{" "}
-            <Link href="/langganan" className="font-bold underline">
-              beli hak posting
-            </Link>
-            .
-          </div>
-        )
       )}
       {editingEventId && form.rejectionReason && (
         <div className="mb-6 p-4 bg-orange-50 border border-orange-200 rounded-xl">

@@ -99,7 +99,7 @@ web-eventhub-final/
 │   ├── db.ts
 │   ├── event-time.ts
 │   ├── event-lifecycle-jobs.ts
-│   ├── email-monetization.ts
+│   ├── email-lifecycle.ts
 │   ├── email-verification.ts
 │   ├── event-lifecycle.ts
 │   ├── event-popularity.ts
@@ -125,7 +125,6 @@ web-eventhub-final/
 ├── types/
 │   └── index.ts
 ├── AGENTS.md
-├── MONETIZATION_PLAN.md
 ├── README.md
 ├── copilot_instructions.md
 ├── docker-compose.yml
@@ -155,7 +154,7 @@ web-eventhub-final/
 - `lib/api.ts`: wrapper fetch dari UI ke `/api/*`; jaga kontrak request/response di sini, bukan query database.
 - `lib/auth.ts`: sesi, cookie HTTP-only, verifikasi identitas/role, serta helper otorisasi server.
 - `lib/email-verification.ts`: pembuatan token verifikasi sekali pakai, penyimpanan hash, dan pengiriman email melalui Resend.
-- `lib/email-monetization.ts`, `lib/event-lifecycle-jobs.ts`: email lifecycle Resend, outbox tahan retry, audit eksekusi cron dan setiap attempt, serta pengarsipan event tanpa hard delete.
+- `lib/email-lifecycle.ts`, `lib/event-lifecycle-jobs.ts`: email lifecycle Resend, outbox tahan retry, audit eksekusi cron dan setiap attempt, serta pengarsipan event tanpa hard delete.
 - `lib/db.ts`: konfigurasi PostgreSQL, pool singleton, helper query dan inisialisasi skema dasar idempoten. Jangan menambah query bisnis halaman di sini.
 - `lib/migrations.ts`, `lib/migrations/`: runner migration berversi yang mencatat versi di `schema_migrations`; jalankan setelah inisialisasi skema dasar.
 - `lib/event-time.ts`: konversi waktu event Indonesia (WIB/WITA/WIT) ke timestamp serta validasi batas pengajuan 30 hari.

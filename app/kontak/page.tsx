@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 
 const SUPPORT_TOPICS = [
   {
-    title: "Bantuan Transaksi & Pembayaran",
+    title: "Bantuan Akun & Pengajuan Event",
     detail:
-      "Sertakan Order ID, alamat email akun terdaftar, dan bukti pembayaran apabila paket belum aktif atau terjadi kendala transaksi.",
+      "Sertakan alamat email akun terdaftar dan detail kendala apabila mengalami masalah saat mendaftar akun atau mengajukan event.",
   },
   {
     title: "Laporan Konten & Moderasi Event",
@@ -22,7 +22,7 @@ const SUPPORT_TOPICS = [
   {
     title: "Kerja Sama Kampus & Organisasi",
     detail:
-      "Informasi kemitraan media partner, publikasi kegiatan UKM/BEM, maupun pertanyaan seputar paket langganan penyelenggara.",
+      "Informasi kemitraan media partner serta publikasi kegiatan UKM, BEM, dan organisasi mahasiswa.",
   },
 ];
 
@@ -32,7 +32,7 @@ export default function KontakPage() {
       activeSlug="kontak"
       badge="Layanan Pengguna"
       title="Kontak Kami"
-      subtitle="Saluran komunikasi resmi pengelola EventHub Kampus untuk dukungan pengguna, verifikasi transaksi, dan pelaporan konten."
+      subtitle="Saluran komunikasi resmi pengelola EventHub Kampus untuk dukungan pengguna, pengajuan event, dan pelaporan konten."
       lastUpdated="14 Desember 2026"
     >
       <div className="space-y-8 text-sm sm:text-base text-gray-700 leading-relaxed">
@@ -53,7 +53,7 @@ export default function KontakPage() {
               </div>
               <h2 className="text-base font-bold text-gray-900">Email Resmi Pengelola</h2>
               <p className="text-xs sm:text-sm text-gray-600">
-                Untuk korespondensi resmi, kendala pembayaran, dan pengajuan verifikasi.
+                Untuk korespondensi resmi, pertanyaan platform, dan pengajuan kerja sama.
               </p>
               <p className="text-sm font-semibold text-blue-700 break-all">
                 nurulaldi333@gmail.com
@@ -82,7 +82,7 @@ export default function KontakPage() {
               </div>
               <h2 className="text-base font-bold text-gray-900">WhatsApp Resmi (Aktif)</h2>
               <p className="text-xs sm:text-sm text-gray-600">
-                Layanan respons cepat untuk pertanyaan penyelenggara, aktivasi paket, dan laporan darurat.
+                Layanan respons cepat untuk pertanyaan penyelenggara, bantuan teknis, dan laporan darurat.
               </p>
               <p className="text-sm font-semibold text-emerald-700">
                 +6282285049509
@@ -148,16 +148,10 @@ export default function KontakPage() {
         </section>
 
         <section className="pt-4 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-gray-600">
-          <span>Pastikan Anda juga meninjau dokumen kebijakan layanan sebelum bertransaksi.</span>
+          <span>Pastikan Anda juga meninjau dokumen kebijakan layanan platform kami.</span>
           <div className="flex items-center gap-4">
             <Link href="/syarat-ketentuan" className="text-blue-700 font-semibold hover:underline">
               Syarat &amp; Ketentuan
-            </Link>
-            <Link
-              href="/kebijakan-pengembalian-dana"
-              className="text-blue-700 font-semibold hover:underline"
-            >
-              Kebijakan Refund
             </Link>
           </div>
         </section>

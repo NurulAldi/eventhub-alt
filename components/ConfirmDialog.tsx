@@ -27,7 +27,7 @@ export interface ConfirmDialogProps {
   warningText?: string;
   /** Optional inline error message */
   errorMessage?: string | null;
-  /** Optional custom content (e.g. form inputs for refund/reason) */
+  /** Optional custom content (e.g. form inputs for confirmation reason) */
   children?: React.ReactNode;
   maxWidthClass?: string;
 }

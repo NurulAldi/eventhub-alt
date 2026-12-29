@@ -49,16 +49,26 @@ function signSession(payload: string): string {
   return createHmac("sha256", getSessionSecret()).update(payload).digest("base64url");
 }
 
-function createSessionToken(userId: string): string {
-  const payload = `${userId}.${Date.now() + SESSION_TTL_SECONDS * 1000}`;
+function createSessionToken(userId: string, sessionVersion = 1): string {
+  const payload = `${userId}.${Date.now() + SESSION_TTL_SECONDS * 1000}.${sessionVersion}`;
   return `${payload}.${signSession(payload)}`;
 }
 
-function readSessionToken(token: string): string | null {
+function readSessionToken(token: string): { userId: string; sessionVersion: number } | null {
   const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  const [userId, expiresAt, signature] = parts;
-  const payload = `${userId}.${expiresAt}`;
+  if (parts.length !== 3 && parts.length !== 4) return null;
+
+  const userId = parts[0];
+  const expiresAt = parts[1];
+  const sessionVersionRaw = parts.length === 4 ? parts[2] : "1";
+  const signature = parts[parts.length - 1];
+  const payload = parts.length === 4 ? `${userId}.${expiresAt}.${sessionVersionRaw}` : `${userId}.${expiresAt}`;
+  const sessionVersion = Number(sessionVersionRaw);
+
+  if (!Number.isInteger(sessionVersion) || sessionVersion < 1) {
+    return null;
+  }
+
   const expected = signSession(payload);
   const providedBuffer = Buffer.from(signature, "base64url");
   const expectedBuffer = Buffer.from(expected, "base64url");
@@ -69,7 +79,7 @@ function readSessionToken(token: string): string | null {
   ) {
     return null;
   }
-  return userId;
+  return { userId, sessionVersion };
 }
 
 export async function getCurrentUser(): Promise<AuthUser | null> {
@@ -80,14 +90,14 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
     return null;
   }
   if (!token) return null;
-  const userId = readSessionToken(token);
-  if (!userId) return null;
+  const session = readSessionToken(token);
+  if (!session) return null;
 
   return queryOne<AuthUser>(
     `SELECT id, name, email, university, avatar_url AS "avatarUrl", role
      FROM users
-    WHERE id = $1 AND is_active = TRUE AND email_verified = TRUE`,
-    [userId]
+    WHERE id = $1 AND is_active = TRUE AND email_verified = TRUE AND COALESCE(session_version, 1) = $2`,
+    [session.userId, session.sessionVersion]
   );
 }
 
@@ -113,8 +123,8 @@ export function authErrorResponse(error: unknown): { error: string; status: numb
   return null;
 }
 
-export async function setSession(userId: string): Promise<void> {
-  (await cookies()).set(SESSION_COOKIE, createSessionToken(userId), {
+export async function setSession(userId: string, sessionVersion = 1): Promise<void> {
+  (await cookies()).set(SESSION_COOKIE, createSessionToken(userId, sessionVersion), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

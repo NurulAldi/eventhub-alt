@@ -102,12 +102,7 @@ function HomePageContent() {
     else router.push("/dashboard");
   };
 
-  const featuredEvents = events
-    .filter((e) => e.promotion?.type === "featured")
-    .slice(0, 3);
-  const recentEvents = events
-    .filter((e) => !e.promotion)
-    .slice(0, 3);
+  const recentEvents = events.slice(0, 6);
   const deadlineEvents = [...events]
     .filter((e) => e.registrationDeadline)
     .filter((e) => !["completed", "cancelled"].includes(e.status || ""))
@@ -213,30 +208,6 @@ function HomePageContent() {
               </svg>
               <span>Semua event telah melalui proses kurasi untuk memastikan keabsahan dan relevansinya bagi mahasiswa.</span>
             </div>
-
-            {/* Event Utama */}
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h2 className="text-xl font-bold text-gray-900">Event Utama</h2>
-                  <p className="text-xs text-gray-500 mt-0.5">Event pilihan dan unggulan yang sedang dipromosikan.</p>
-                </div>
-                <Link href="/event" className="text-sm font-semibold text-blue-700 hover:text-blue-800 flex items-center gap-1 transition shrink-0">
-                  Lihat Semua Event →
-                </Link>
-              </div>
-              {isLoading ? (
-                <EventGridSkeleton />
-              ) : featuredEvents.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {featuredEvents.map((evt) => <EventCard key={evt.id} event={evt} />)}
-                </div>
-              ) : (
-                <div className="p-8 text-center bg-white border border-gray-200 rounded-xl text-sm text-gray-500">
-                  Belum ada event utama saat ini.
-                </div>
-              )}
-            </section>
 
             {/* Event Terbaru */}
             <section>

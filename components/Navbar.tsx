@@ -48,17 +48,11 @@ export default function Navbar() {
 
   const isDashboard = pathname.startsWith("/dashboard");
 
-  const baseNavLinks = [
+  const navLinks = [
     { label: "Beranda", href: "/" },
     { label: "Jelajahi Event", href: "/event" },
     { label: "Kalender", href: "/kalender" },
   ];
-
-  // Navigasi "Langganan" hanya tampil bagi pengunjung yang tidak login (untuk kebutuhan verifikasi payment gateway).
-  const navLinks =
-    isHydrated && !isLoading && !isLoggedIn
-      ? [...baseNavLinks, { label: "Langganan", href: "/langganan" }]
-      : baseNavLinks;
 
   if (isDashboard) {
     return (

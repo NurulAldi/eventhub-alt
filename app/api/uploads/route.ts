@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authErrorResponse, requireUser } from "@/lib/auth";
 import { deleteStorageObjectPaths, registerStorageUpload } from "@/lib/services/storage-service";
+import { detectImageFormat } from "@/lib/image-validation";
+import { checkRateLimit, createRateLimitErrorResponse, getClientIp } from "@/lib/rate-limit";
 
 const maxFileSize = 5 * 1024 * 1024;
 const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
@@ -8,6 +10,19 @@ const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gi
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
+
+    const clientIp = getClientIp(request);
+    const [userLimit, ipLimit] = await Promise.all([
+      checkRateLimit(`uploads:user:${user.id}`, 15, 5 * 60_000),
+      checkRateLimit(`uploads:ip:${clientIp}`, 30, 5 * 60_000),
+    ]);
+    if (!userLimit.success) {
+      return createRateLimitErrorResponse(userLimit);
+    }
+    if (!ipLimit.success) {
+      return createRateLimitErrorResponse(ipLimit);
+    }
+
     const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     const bucket = process.env.SUPABASE_STORAGE_BUCKET || "event-images";
@@ -41,8 +56,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Ukuran gambar maksimal 5 MB." }, { status: 400 });
     }
 
-    const extension = file.type.split("/")[1].replace("jpeg", "jpg");
-    const objectPath = `events/${crypto.randomUUID()}.${extension}`;
+    const fileBuffer = await file.arrayBuffer();
+    const detected = detectImageFormat(new Uint8Array(fileBuffer));
+    if (!detected) {
+      return NextResponse.json(
+        { error: "Isi berkas bukan gambar JPG, PNG, WEBP, atau GIF yang valid." },
+        { status: 400 }
+      );
+    }
+
+    const objectPath = `events/${crypto.randomUUID()}.${detected.extension}`;
     const uploadResponse = await fetch(
       `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/${bucket}/${objectPath}`,
       {
@@ -50,10 +73,10 @@ export async function POST(request: NextRequest) {
         headers: {
           Authorization: `Bearer ${serviceRoleKey}`,
           apikey: serviceRoleKey,
-          "Content-Type": file.type,
+          "Content-Type": detected.mimeType,
           "x-upsert": "false",
         },
-        body: await file.arrayBuffer(),
+        body: fileBuffer,
       }
     );
 

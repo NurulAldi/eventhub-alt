@@ -107,12 +107,6 @@ export async function PATCH(
           { status: 409 }
         );
       }
-      if (existing.listingExpiresAt) {
-        return NextResponse.json(
-          { error: "Event atau informasi dalam status Diperpanjang tidak dapat diedit." },
-          { status: 409 }
-        );
-      }
       if (["rejected", "completed", "cancelled"].includes(existing.status || "")) {
         return NextResponse.json(
           { error: `Event dengan status '${existing.status}' tidak dapat diedit.` },

@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { EVENT_TIME_ZONES } from "@/lib/event-time";
-import { isHttpUrl } from "@/lib/http-url";
+import { isHttpUrl, isSafeImageUrl } from "@/lib/http-url";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: string): boolean {
+  return UUID_RE.test(value);
+}
 
 /**
  * Format error Zod menjadi pesan ringkas dalam Bahasa Indonesia
@@ -65,6 +71,40 @@ export const emailVerificationTokenSchema = z.object({
   token: z.string().regex(/^[a-f0-9]{64}$/, { message: "Tautan verifikasi tidak valid." }),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email({ message: "Format email tidak valid." }),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/, { message: "Tautan reset kata sandi tidak valid." }),
+  password: z
+    .string()
+    .min(8, { message: "Kata sandi baru minimal 8 karakter." })
+    .max(128, { message: "Kata sandi baru maksimal 128 karakter." }),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z
+    .string()
+    .min(1, { message: "Kata sandi saat ini wajib diisi." }),
+  newPassword: z
+    .string()
+    .min(8, { message: "Kata sandi baru minimal 8 karakter." })
+    .max(128, { message: "Kata sandi baru maksimal 128 karakter." }),
+}).superRefine((data, ctx) => {
+  if (data.newPassword === data.currentPassword) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["newPassword"],
+      message: "Kata sandi baru harus berbeda dari kata sandi saat ini.",
+    });
+  }
+});
+
 /**
  * Schema Profil Pengguna: Update
  */
@@ -90,6 +130,10 @@ export const updateProfileSchema = z.object({
   avatarUrl: z
     .string()
     .trim()
+    .max(2048, { message: "URL foto profil terlalu panjang." })
+    .refine((value) => value === "" || isSafeImageUrl(value), {
+      message: "URL foto profil harus menggunakan HTTP(S) atau path lokal yang valid.",
+    })
     .nullable()
     .optional(),
 });
@@ -135,7 +179,11 @@ const createEventBaseSchema = z.object({
   image: z
     .string()
     .trim()
-    .min(1, { message: "Poster event wajib diisi." }),
+    .min(1, { message: "Poster event wajib diisi." })
+    .max(2048, { message: "URL poster event terlalu panjang." })
+    .refine((value) => isSafeImageUrl(value), {
+      message: "URL poster event harus menggunakan HTTP(S) atau path lokal yang valid.",
+    }),
   price: z
     .number()
     .int({ message: "Harga event harus berupa bilangan bulat." })

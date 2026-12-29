@@ -6,3 +6,12 @@ export function isHttpUrl(value: string): boolean {
     return false;
   }
 }
+
+export function isSafeImageUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//") && !/\s/.test(trimmed)) {
+    return true;
+  }
+  return isHttpUrl(trimmed);
+}

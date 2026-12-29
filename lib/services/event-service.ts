@@ -4,7 +4,6 @@
  */
 
 import { getPool, query, queryOne } from "@/lib/db";
-import { PROMOTION_LABEL_COLUMNS, buildPromotionOrderSql } from "@/lib/monetization/promotion-rules";
 import {
   associateEventStorageAssets,
   deleteStorageObjectPaths,
@@ -82,10 +81,6 @@ export interface DatabaseEventRow {
   event_starts_at?: Date | string | null;
   event_ends_at?: Date | string | null;
   archived_at?: Date | string | null;
-  listing_expires_at?: Date | string | null;
-  archive_expires_at?: Date | string | null;
-  promo_type?: "pin" | "featured" | null;
-  promo_category?: string | null;
   location: string;
   latitude?: number | null;
   longitude?: number | null;
@@ -174,11 +169,6 @@ export function mapRowToEvent(row: DatabaseEventRow): Event {
     eventStartsAt: row.event_starts_at ? new Date(row.event_starts_at).toISOString() : undefined,
     eventEndsAt: row.event_ends_at ? new Date(row.event_ends_at).toISOString() : undefined,
     archivedAt: row.archived_at ? new Date(row.archived_at).toISOString() : undefined,
-    listingExpiresAt: row.listing_expires_at ? new Date(row.listing_expires_at).toISOString() : undefined,
-    archiveExpiresAt: row.archive_expires_at ? new Date(row.archive_expires_at).toISOString() : undefined,
-    promotion: row.promo_type
-      ? { type: row.promo_type, category: row.promo_category ?? undefined }
-      : undefined,
     location: row.location,
     latitude: row.latitude != null ? Number(row.latitude) : undefined,
     longitude: row.longitude != null ? Number(row.longitude) : undefined,
@@ -421,7 +411,7 @@ export async function getUserSubmissions(userId: string): Promise<Event[]> {
   if (!userId) return [];
   await syncEventStatuses();
   const rows = await query<DatabaseEventRow>(
-    `SELECT *, ${PROMOTION_LABEL_COLUMNS} FROM events
+    `SELECT * FROM events
      WHERE created_by = $1
      ORDER BY COALESCE(updated_at, created_at) DESC NULLS LAST, created_at DESC;`,
     [userId]
@@ -457,9 +447,7 @@ export async function getAllEvents(filters: EventFilters = {}): Promise<Event[]>
   let paramIndex = 1;
 
   // Filter Kategori
-  let categoryParamIndex: number | undefined;
   if (filters.category && filters.category !== "Semua") {
-    categoryParamIndex = paramIndex;
     conditions.push(`LOWER(category) = LOWER($${paramIndex++})`);
     params.push(filters.category);
   }
@@ -504,13 +492,13 @@ export async function getAllEvents(filters: EventFilters = {}): Promise<Event[]>
       event_type = 'information'
       OR (
         event_ends_at IS NOT NULL
-        AND COALESCE(listing_expires_at, event_ends_at + INTERVAL '7 days') > CURRENT_TIMESTAMP
+        AND event_ends_at + INTERVAL '7 days' > CURRENT_TIMESTAMP
       )
     )`;
   const deadlineStatusClause = `event_type = 'event'
     AND archived_at IS NULL
     AND event_ends_at IS NOT NULL
-    AND COALESCE(listing_expires_at, event_ends_at + INTERVAL '7 days') > CURRENT_TIMESTAMP
+    AND event_ends_at + INTERVAL '7 days' > CURRENT_TIMESTAMP
     AND status IN ('active', 'published')
     AND (
       CASE
@@ -545,9 +533,7 @@ export async function getAllEvents(filters: EventFilters = {}): Promise<Event[]>
     orderClause = `ORDER BY ${openStatusFirst}, COALESCE(activated_at, updated_at, created_at) DESC NULLS LAST, date DESC`;
   }
 
-  // Ranking promosi berbayar yang sama untuk semua daftar publik (Featured / Pin).
-  orderClause = orderClause.replace("ORDER BY ", `ORDER BY ${buildPromotionOrderSql(categoryParamIndex)}, `);
-  const sql = `SELECT *, ${PROMOTION_LABEL_COLUMNS} FROM events ${combinedWhereClause} ${orderClause};`;
+  const sql = `SELECT * FROM events ${combinedWhereClause} ${orderClause};`;
   const rows = await query<DatabaseEventRow>(sql, params);
 
   return rows.map(mapRowToEvent);
@@ -589,7 +575,7 @@ export async function getVisibleEventById(
                  event_type = 'information'
                  OR (
                    event_ends_at IS NOT NULL
-                   AND COALESCE(listing_expires_at, event_ends_at + INTERVAL '7 days') > CURRENT_TIMESTAMP
+                   AND event_ends_at + INTERVAL '7 days' > CURRENT_TIMESTAMP
                  )
                )
              )
@@ -606,7 +592,7 @@ export async function getVisibleEventById(
              event_type = 'information'
              OR (
                event_ends_at IS NOT NULL
-               AND COALESCE(listing_expires_at, event_ends_at + INTERVAL '7 days') > CURRENT_TIMESTAMP
+               AND event_ends_at + INTERVAL '7 days' > CURRENT_TIMESTAMP
              )
            )
          LIMIT 1`,
@@ -1152,14 +1138,6 @@ export async function deleteEvent(id: string): Promise<boolean> {
       [id]
     );
     storageObjectPaths = assetsResult.rows.map((asset) => asset.object_path);
-    await client.query(
-      `UPDATE orders SET event_id = NULL WHERE event_id = $1`,
-      [id]
-    );
-    await client.query(
-      `DELETE FROM event_promotions WHERE event_id = $1`,
-      [id]
-    );
     await client.query("DELETE FROM events WHERE id = $1", [id]);
     await client.query("COMMIT");
     transactionOpen = false;

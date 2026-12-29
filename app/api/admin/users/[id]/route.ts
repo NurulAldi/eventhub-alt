@@ -3,8 +3,7 @@ import { connection } from "next/server";
 import { z } from "zod";
 import { authErrorResponse, requireAdmin } from "@/lib/auth";
 import { getPool, queryOne } from "@/lib/db";
-import { isUuid } from "@/lib/monetization/orders";
-import { formatZodError } from "@/lib/validations";
+import { formatZodError, isUuid } from "@/lib/validations";
 import type { AdminUser } from "@/types";
 
 const adminPatchUserSchema = z.object({
@@ -222,7 +221,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteContext) {
     }
     if ((error as { code?: string })?.code === "23503") {
       return NextResponse.json(
-        { error: "Pengguna tidak dapat dihapus karena masih memiliki riwayat transaksi atau akses posting." },
+        { error: "Pengguna tidak dapat dihapus karena masih memiliki data terkait." },
         { status: 409 }
       );
     }

@@ -4,14 +4,10 @@ import { up as addDurableJobsAndRateLimits } from "@/lib/migrations/002_durable_
 import { up as addEmailAttemptAudit } from "@/lib/migrations/003_email_attempt_audit";
 import { up as addPendingEmailChange } from "@/lib/migrations/004_pending_email_change";
 import { up as addEventStorageAssets } from "@/lib/migrations/005_event_storage_assets";
-import { up as addProductsAndEntitlements } from "@/lib/migrations/006_products_and_entitlements";
-import { up as addOrdersAndPayments } from "@/lib/migrations/007_orders_and_payments";
-import { up as addPaidListingWindow } from "@/lib/migrations/008_paid_listing_window";
-import { up as addEventPromotions } from "@/lib/migrations/009_event_promotions";
-import { up as addPaymentOperations } from "@/lib/migrations/010_payment_operations";
-import { up as addEmailOutboxDedupeAndReminders } from "@/lib/migrations/011_email_outbox_dedupe_and_reminders";
 import { up as fixUserNotificationsCompositePk } from "@/lib/migrations/012_user_notifications_composite_pk";
 import { up as addUsersEmailLowerUnique } from "@/lib/migrations/013_users_email_lower_unique";
+import { up as removeMonetization } from "@/lib/migrations/014_remove_monetization";
+import { up as addPasswordResetAndSessionVersion } from "@/lib/migrations/015_password_reset_and_session_version";
 
 const MIGRATIONS = [
   { version: "001_event_schedule_and_archive", up: addEventScheduleAndArchive },
@@ -19,14 +15,10 @@ const MIGRATIONS = [
   { version: "003_email_attempt_audit", up: addEmailAttemptAudit },
   { version: "004_pending_email_change", up: addPendingEmailChange },
   { version: "005_event_storage_assets", up: addEventStorageAssets },
-  { version: "006_products_and_entitlements", up: addProductsAndEntitlements },
-  { version: "007_orders_and_payments", up: addOrdersAndPayments },
-  { version: "008_paid_listing_window", up: addPaidListingWindow },
-  { version: "009_event_promotions", up: addEventPromotions },
-  { version: "010_payment_operations", up: addPaymentOperations },
-  { version: "011_email_outbox_dedupe_and_reminders", up: addEmailOutboxDedupeAndReminders },
   { version: "012_user_notifications_composite_pk", up: fixUserNotificationsCompositePk },
   { version: "013_users_email_lower_unique", up: addUsersEmailLowerUnique },
+  { version: "014_remove_monetization", up: removeMonetization },
+  { version: "015_password_reset_and_session_version", up: addPasswordResetAndSessionVersion },
 ];
 
 const MIGRATION_LOCK_ID = 74_351_910_271;

@@ -212,13 +212,13 @@ Migration jadwal menambahkan zona waktu dan timestamp mulai/selesai event. Event
 
 Migration 002 menyiapkan PostgreSQL-backed rate limiting, audit `cron_job_runs`, dan outbox email lifecycle. Migration 003 menambahkan riwayat audit per attempt tanpa mengubah migration yang sudah diterapkan. Rate limit tidak disimpan di `Map` proses sehingga batasnya berlaku bersama untuk semua instance. Vercel Cron menjalankan `/api/cron/event-lifecycle` sekali sehari sesuai `vercel.json`; set `CRON_SECRET` pada environment Production Vercel. Event tetap tampil tujuh hari setelah selesai, tersembunyi satu hari, lalu hanya diarsipkan—tidak dihapus otomatis. Job mengantrekan pengingat via Resend, mencatat retry/hasil ambigu, dan membersihkan bucket limit lama. `RESEND_API_KEY`, `EMAIL_FROM`, dan `APP_URL` yang sudah digunakan untuk verifikasi juga diperlukan untuk email pengingat.
 
-Payment gateway, entitlement berbayar, perpanjangan listing, Pin Kategori, dan Featured Global belum aktif. Jangan menerima uang untuk produk EventHub sebelum implementasi serta uji sandbox/staging selesai. `events.price` hanya informasi admission yang ditetapkan penyelenggara; biaya akses posting dan promosi kelak adalah produk platform yang terpisah.
+`events.price` hanya informasi biaya pendaftaran yang ditetapkan penyelenggara.
 
 Pada Vercel Hobby, cron hanya dapat berjalan sekali per hari dan eksekusi dapat bergeser dalam jam yang dijadwalkan. Retry email karena itu dapat menunggu hingga pemanggilan berikutnya. Baris `needs_review` harus dicocokkan dengan log Resend sebelum retry manual; jangan mengulang pengiriman dengan hasil provider yang belum diketahui. Kegagalan transient 429 dijadwalkan ulang; 4xx permanen menjadi `dead`, sedangkan konflik idempotency HTTP 409 masuk `needs_review`.
 
 Periksa tab **Cron Jobs**, tabel `cron_job_runs`, dan `event_lifecycle_email_attempts` untuk hasil eksekusi dan riwayat setiap pengiriman. Baris outbox `retry` diproses lagi pada cron berikutnya. Untuk `needs_review`, cari idempotency key `event-lifecycle-reminder:<event_id>` di Resend. Jika pesan sudah diterima, dalam satu transaksi tandai outbox `sent` serta lengkapi attempt terakhir dengan `provider_message_id`; jika dipastikan tidak diterima, ubah outbox ke `retry`, set `available_at = CURRENT_TIMESTAMP`, kosongkan `locked_until`, dan catat alasan rekonsiliasi. Pertahankan `attempt_count` dan riwayat attempts. Jangan mengulang row yang belum direkonsiliasi karena hasil jaringan dapat ambigu.
 
-Rate limit authentication dan tindakan sensitif yang akan ditambahkan (termasuk pembuatan order) wajib memakai `checkRateLimit()` dari `lib/rate-limit.ts`. Fungsi ini melakukan increment atomik pada `rate_limit_buckets`, sehingga hitungan konsisten di semua instance dan key asli tidak disimpan (hanya SHA-256).
+Rate limit authentication dan tindakan sensitif wajib memakai `checkRateLimit()` dari `lib/rate-limit.ts`. Fungsi ini melakukan increment atomik pada `rate_limit_buckets`, sehingga hitungan konsisten di semua instance dan key asli tidak disimpan (hanya SHA-256).
 
 #### Backup dan uji pemulihan sebelum migration
 
@@ -374,7 +374,7 @@ Backend API Next.js Route Handlers tersedia pada basis rute `/api/events`.
 
 ### 5. `DELETE /api/events/[id]`
 * **Fungsi:** Operasi hard delete manual khusus admin. Ini bukan kebijakan lifecycle: event selesai tetap diarsipkan melalui `archived_at`, bukan dihapus otomatis.
-* **Peringatan retensi:** Relasi `event_registrations` memakai `ON DELETE CASCADE`. Service karena itu menolak hard delete dengan `HTTP 409 Conflict` jika event memiliki pendaftaran/tiket. Jangan gunakan endpoint ini untuk event selesai/arsip; saat order atau pembayaran ditambahkan, tambahkan relasi tersebut ke guard retensi yang sama.
+* **Peringatan retensi:** Relasi `event_registrations` memakai `ON DELETE CASCADE`. Service karena itu menolak hard delete dengan `HTTP 409 Conflict` jika event memiliki pendaftaran/tiket. Jangan gunakan endpoint ini untuk event selesai/arsip.
 * **Path Parameter:** `id` *(string)* — ID event yang akan dihapus.
 * **Respons Berhasil:** `HTTP 200 OK`
   ```json

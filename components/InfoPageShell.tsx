@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 export type InfoPageSlug =
   | "tentang-kami"
   | "syarat-ketentuan"
-  | "kebijakan-pengembalian-dana"
   | "kontak";
 
 interface InfoNavItem {
@@ -26,12 +25,6 @@ const INFO_NAV_ITEMS: InfoNavItem[] = [
     href: "/syarat-ketentuan",
     label: "Syarat & Ketentuan",
     shortDesc: "Aturan layanan & moderasi konten",
-  },
-  {
-    slug: "kebijakan-pengembalian-dana",
-    href: "/kebijakan-pengembalian-dana",
-    label: "Kebijakan Pengembalian Dana",
-    shortDesc: "Ketentuan refund layanan berbayar",
   },
   {
     slug: "kontak",
@@ -129,18 +122,12 @@ export default function InfoPageShell({
             <div className="bg-blue-700 text-white rounded-2xl p-5 shadow-sm">
               <p className="text-sm font-bold">Butuh Publikasi Event?</p>
               <p className="text-xs text-blue-100 mt-1.5 leading-relaxed">
-                Aktifkan akses posting atau ajukan kegiatan kampus Anda agar menjangkau mahasiswa di seluruh Indonesia.
+                Ajukan kegiatan kampus Anda agar menjangkau mahasiswa di seluruh Indonesia.
               </p>
               <div className="mt-4 flex flex-col gap-2">
                 <Link
-                  href="/langganan"
-                  className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-white text-blue-700 text-xs font-semibold hover:bg-blue-50 transition-colors"
-                >
-                  Lihat Paket Langganan
-                </Link>
-                <Link
                   href="/pengajuan-event"
-                  className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-blue-800 text-white text-xs font-semibold hover:bg-blue-900 transition-colors"
+                  className="inline-flex items-center justify-center px-3.5 py-2 rounded-lg bg-white text-blue-700 text-xs font-semibold hover:bg-blue-50 transition-colors"
                 >
                   Ajukan Event
                 </Link>

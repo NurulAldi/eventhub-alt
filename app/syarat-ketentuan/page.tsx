@@ -28,7 +28,7 @@ export default function SyaratKetentuanPage() {
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-gray-900">1. Ketentuan Umum</h2>
           <p>
-            Dengan mengakses, mendaftar akun, mengajukan event, atau melakukan pembayaran layanan di{" "}
+            Dengan mengakses, mendaftar akun, atau mengajukan event di{" "}
             <strong>EventHub Kampus</strong>, Anda menyatakan telah membaca, memahami, dan menyetujui
             seluruh Syarat &amp; Ketentuan ini. Apabila Anda bertindak atas nama organisasi mahasiswa,
             kepanitiaan, atau institusi, Anda menjamin memiliki wewenang sah untuk mengikatkan pihak
@@ -37,26 +37,12 @@ export default function SyaratKetentuanPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-bold text-gray-900">2. Ruang Lingkup Platform &amp; Layanan Berbayar</h2>
+          <h2 className="text-lg font-bold text-gray-900">2. Ruang Lingkup Platform</h2>
           <p>
-            EventHub Kampus berfungsi sebagai agregator informasi dan promosi kegiatan mahasiswa serta
-            perguruan tinggi di seluruh Indonesia. Platform menyediakan layanan berbayar bagi
-            penyelenggara berupa:
+            EventHub Kampus berfungsi sebagai agregator informasi kegiatan mahasiswa serta
+            perguruan tinggi di seluruh Indonesia. Penyelenggara yang telah memiliki akun terverifikasi
+            dapat mengajukan publikasi kegiatan kampus untuk ditinjau dan ditayangkan di platform.
           </p>
-          <ul className="list-disc pl-5 space-y-1.5 text-gray-700">
-            <li>
-              <strong>Hak Posting (Paket Akses Posting):</strong> Izin untuk mengajukan dan memublikasikan
-              informasi kegiatan selama periode aktif paket.
-            </li>
-            <li>
-              <strong>Perpanjangan Masa Tayang:</strong> Penambahan durasi penayangan event yang telah
-              terdaftar di platform.
-            </li>
-            <li>
-              <strong>Fitur Prioritas / Promosi:</strong> Peningkatan visibilitas penayangan event pada
-              posisi unggulan atau sorotan platform.
-            </li>
-          </ul>
         </section>
 
         <section className="space-y-3">
@@ -65,14 +51,13 @@ export default function SyaratKetentuanPage() {
           </h2>
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 sm:p-5 text-red-950 space-y-2">
             <p className="text-sm font-bold">
-              Hak Penghapusan Sepihak Tanpa Pengembalian Dana
+              Hak Moderasi &amp; Penghapusan Konten
             </p>
             <p className="text-xs sm:text-sm leading-relaxed text-red-900">
               EventHub Kampus menerapkan moderasi konten aktif untuk melindungi pengguna dan menjaga
-              keamanan ekosistem transaksi. <strong>EventHub berhak meninjau, menolak, menangguhkan,
+              kualitas informasi platform. <strong>EventHub berhak meninjau, menolak, menangguhkan,
               atau menghapus postingan event secara sepihak—serta menonaktifkan akun terkait—apabila
-              ditemukan indikasi pelanggaran konten tanpa kewajiban pengembalian dana (non-refundable)</strong>{" "}
-              atas biaya hak posting, perpanjangan, maupun fitur prioritas yang telah dibayarkan.
+              ditemukan indikasi pelanggaran konten</strong>.
             </p>
           </div>
           <p>Konten atau kegiatan yang dilarang keras meliputi, namun tidak terbatas pada:</p>
@@ -94,24 +79,7 @@ export default function SyaratKetentuanPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-bold text-gray-900">5. Pembayaran &amp; Kebijakan Pengembalian Dana</h2>
-          <p>
-            Pembayaran layanan hak posting, perpanjangan, dan fitur prioritas diproses melalui mitra
-            payment gateway resmi yang terintegrasi dengan sistem EventHub Kampus. Setelah pembayaran
-            terkonfirmasi dan paket atau fitur diaktifkan oleh sistem, transaksi bersifat final dan
-            mengikuti ketentuan pada halaman{" "}
-            <Link
-              href="/kebijakan-pengembalian-dana"
-              className="text-blue-700 font-semibold underline hover:text-blue-800"
-            >
-              Kebijakan Pengembalian Dana
-            </Link>
-            .
-          </p>
-        </section>
-
-        <section className="space-y-2">
-          <h2 className="text-lg font-bold text-gray-900">6. Batasan Tanggung Jawab &amp; Hukum yang Berlaku</h2>
+          <h2 className="text-lg font-bold text-gray-900">5. Batasan Tanggung Jawab &amp; Hukum yang Berlaku</h2>
           <p>
             EventHub Kampus tidak bertanggung jawab atas kerugian langsung maupun tidak langsung yang
             timbul akibat perubahan jadwal, pembatalan sepihak oleh penyelenggara, atau sengketa antara

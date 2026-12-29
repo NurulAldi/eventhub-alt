@@ -49,7 +49,7 @@ import {
   recoverStaleLifecycleEmails,
   type LifecycleEmailRow,
 } from "../lib/event-lifecycle-jobs";
-import { EmailDeliveryError } from "../lib/email-monetization";
+import { EmailDeliveryError } from "../lib/email-lifecycle";
 import { updateEventSchema } from "../lib/validations";
 import { GET as getEventsRoute, POST as postEventRoute } from "../app/api/events/route";
 import { GET as getEventByIdRoute } from "../app/api/events/[id]/route";

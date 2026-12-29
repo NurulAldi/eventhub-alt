@@ -4,22 +4,6 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { invalidateWishlistSession } from "@/lib/wishlist";
 import { invalidateNotificationSession } from "@/lib/notifications";
 
-function clearLastOrderSessionStorage() {
-  if (typeof window === "undefined") return;
-  try {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < sessionStorage.length; i += 1) {
-      const key = sessionStorage.key(i);
-      if (key && (key === "eventhub_last_order" || key.startsWith("eventhub_last_order:"))) {
-        keysToRemove.push(key);
-      }
-    }
-    keysToRemove.forEach((key) => sessionStorage.removeItem(key));
-  } catch {
-    // Abaikan error akses sessionStorage (mis. mode privat)
-  }
-}
-
 export type UserRole = "guest" | "user" | "admin";
 
 export interface UserProfile {
@@ -30,12 +14,6 @@ export interface UserProfile {
   avatarUrl?: string | null;
   role: UserRole;
   avatarText: string;
-  /** Hanya untuk tampilan; penegakan akses dilakukan server. Hanya ada untuk role "user". */
-  postingAccess?: {
-    active: boolean;
-    expiresAt: string | null;
-    enforced: boolean;
-  };
 }
 
 interface AuthContextType {
@@ -176,7 +154,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const response = await fetch("/api/auth/logout", { method: "POST" });
     if (!response.ok) throw new Error("Logout gagal.");
     authSeqRef.current += 1;
-    clearLastOrderSessionStorage();
     invalidateWishlistSession();
     invalidateNotificationSession();
     setUser(null);

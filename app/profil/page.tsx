@@ -27,11 +27,6 @@ import {
 } from "@/lib/wishlist";
 import { getEventLifecycleStatus } from "@/lib/event-lifecycle";
 import {
-  effectiveArchiveExpiresAt,
-  effectiveListingExpiresAt,
-  getExtensionEligibility,
-} from "@/lib/monetization/listing";
-import {
   getRegisteredTickets,
   saveRegisteredTickets,
   subscribeToTickets,
@@ -51,7 +46,6 @@ export default function ProfilePage() {
   const [savedEvents, setSavedEvents] = useState<Event[]>([]);
   const [submittedEvents, setSubmittedEvents] = useState<Event[]>([]);
   const [deleteEventTarget, setDeleteEventTarget] = useState<Event | null>(null);
-  const [deleteEventStep, setDeleteEventStep] = useState<1 | 2>(1);
   const [isDeletingEvent, setIsDeletingEvent] = useState(false);
   const [deleteEventError, setDeleteEventError] = useState<string | null>(null);
   const [submissionFeedback, setSubmissionFeedback] = useState<string | null>(null);
@@ -86,6 +80,15 @@ export default function ProfilePage() {
   const [isClosingEditModal, setIsClosingEditModal] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
+
+  // Change Password States
+  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [isSavingPassword, setIsSavingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [wishlistError, setWishlistError] = useState<string | null>(null);
   const [savingPrefs, setSavingPrefs] = useState<Record<string, boolean>>({});
   const [isPrefsLoaded, setIsPrefsLoaded] = useState(false);
@@ -644,22 +647,23 @@ export default function ProfilePage() {
             Edit Profil
           </button>
 
-          {authUser?.role !== "admin" && (
-            <Link
-              href="/langganan"
-              className="px-4 py-2.5 bg-[#315E9E] hover:bg-[#244777] text-white font-semibold text-xs sm:text-sm rounded-md transition cursor-pointer flex items-center gap-2 shadow-xs"
-              title={
-                authUser?.postingAccess?.active
-                  ? "Beli lagi untuk memperpanjang durasi hak posting Anda"
-                  : "Beli hak posting untuk mengajukan event"
-              }
-            >
-              <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              Beli Hak Posting
-            </Link>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentPassword("");
+              setNewPassword("");
+              setConfirmNewPassword("");
+              setPasswordError(null);
+              setPasswordSuccess(null);
+              setIsPasswordModalOpen(true);
+            }}
+            className="px-4 py-2.5 bg-[#FFFCF6] border border-[#E4DCCF] hover:bg-[#F0E9DC] text-[#29374A] font-semibold text-xs sm:text-sm rounded-md transition cursor-pointer flex items-center gap-2 shadow-xs"
+          >
+            <svg className="w-4 h-4 text-[#29374A]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            Ubah Password
+          </button>
 
           {authUser?.role === "admin" && (
             <Link
@@ -789,22 +793,11 @@ export default function ProfilePage() {
                 {approvedSubmissions.map((item) => {
                   const status = item.status || "active";
                   const isInfo = item.eventType === "information";
-                  const isExtended = Boolean(item.listingExpiresAt);
-                  const canEditItem = (status === "active" || status === "published") && !item.archivedAt && !isExtended;
-                  const listingState = {
-                    eventType: item.eventType,
-                    status,
-                    eventEndsAt: item.eventEndsAt ? new Date(item.eventEndsAt) : null,
-                    listingExpiresAt: item.listingExpiresAt ? new Date(item.listingExpiresAt) : null,
-                    archiveExpiresAt: item.archiveExpiresAt ? new Date(item.archiveExpiresAt) : null,
-                    archivedAt: item.archivedAt ? new Date(item.archivedAt) : null,
-                  };
-                  const listingUntil = effectiveListingExpiresAt(listingState);
-                  const archiveAt = effectiveArchiveExpiresAt(listingState);
-                  const extensionCheck = nowMs !== null ? getExtensionEligibility(listingState, new Date(nowMs)) : null;
-                  const needsExtension = extensionCheck
-                    ? extensionCheck.eligible
-                    : (!isInfo && status === "completed" && !item.archivedAt);
+                  const canEditItem = (status === "active" || status === "published") && !item.archivedAt;
+                  const listingUntil =
+                    !isInfo && item.eventEndsAt
+                      ? new Date(new Date(item.eventEndsAt).getTime() + 7 * 24 * 60 * 60 * 1000)
+                      : null;
                   const isListingExpired =
                     nowMs !== null && !!listingUntil && listingUntil.getTime() <= nowMs && !item.archivedAt;
 
@@ -830,11 +823,6 @@ export default function ProfilePage() {
                         <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold ${submissionStatusColors[status] || "bg-[#F0E9DC] text-[#29374A]"}`}>
                           {submissionStatusLabels[status] || status}
                         </span>
-                        {isExtended && (
-                          <span className="mt-1 block w-fit px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                            Diperpanjang
-                          </span>
-                        )}
                         {item.archivedAt && (
                           <span className="mt-1 block text-[11px] font-semibold text-[#6F7580]">
                             Diarsipkan
@@ -862,12 +850,6 @@ export default function ProfilePage() {
                             <span className={isListingExpired ? "font-semibold text-amber-800" : "text-[#29374A]"}>
                               {listingUntil.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
                             </span>
-                            {needsExtension && (
-                              <span className="block text-[11px] font-semibold text-amber-700">
-                                {isListingExpired ? "Perlu diperpanjang" : "Dapat diperpanjang"}
-                                {archiveAt ? ` · Arsip ${archiveAt.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}` : ""}
-                              </span>
-                            )}
                           </div>
                         ) : (
                           <span className="text-[#6F7580]">
@@ -897,11 +879,7 @@ export default function ProfilePage() {
                             <button
                               type="button"
                               disabled
-                              title={
-                                isExtended
-                                  ? "Event/informasi dalam status Diperpanjang tidak dapat diedit"
-                                  : "Event yang sudah selesai atau diarsipkan tidak dapat diedit"
-                              }
+                              title="Event yang sudah selesai atau diarsipkan tidak dapat diedit"
                               aria-label={`Edit ${item.title} tidak tersedia`}
                               className="inline-flex items-center justify-center p-1.5 rounded-lg border border-[#E4DCCF] bg-[#F7F4EE] text-[#92959C] opacity-50 cursor-not-allowed"
                             >
@@ -920,7 +898,6 @@ export default function ProfilePage() {
                             type="button"
                             onClick={() => {
                               setDeleteEventError(null);
-                              setDeleteEventStep(1);
                               setDeleteEventTarget(item);
                             }}
                             title="Hapus"
@@ -936,27 +913,6 @@ export default function ProfilePage() {
                               />
                             </svg>
                           </button>
-
-                          {(status === "active" || status === "published") && !item.archivedAt && (
-                            <Link
-                              href={`/promosi/${encodeURIComponent(item.id)}`}
-                              className={
-                                item.promotion
-                                  ? "px-2.5 py-1.5 bg-emerald-600 text-white text-[11px] font-bold rounded-md hover:bg-emerald-700 transition"
-                                  : "px-2.5 py-1.5 border border-[#315E9E] text-[#315E9E] text-[11px] font-bold rounded-md hover:bg-[#EEF3FA] transition"
-                              }
-                            >
-                              {item.promotion ? "Promoted" : "Promosi"}
-                            </Link>
-                          )}
-                          {needsExtension && (
-                            <Link
-                              href={`/perpanjang/${encodeURIComponent(item.id)}`}
-                              className="px-2.5 py-1.5 bg-amber-600 text-white text-[11px] font-bold rounded-md hover:bg-amber-700 transition"
-                            >
-                              Perpanjang
-                            </Link>
-                          )}
                         </div>
                       </td>
                     </tr>
@@ -1486,21 +1442,156 @@ export default function ProfilePage() {
           </div>
         </div>
       )}
-      {/* Pop-up Konfirmasi Hapus Event dari Profil (2 langkah jika status Diperpanjang) */}
+      {/* Modal Ubah Kata Sandi */}
+      {isPasswordModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="bg-[#FFFCF6] border border-[#E4DCCF] rounded-xl max-w-md w-full p-6 sm:p-7 shadow-2xl flex flex-col gap-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between border-b border-[#E4DCCF] pb-3">
+              <h2 className="text-base font-bold text-[#29374A]">Ubah Kata Sandi</h2>
+              <button
+                type="button"
+                onClick={() => !isSavingPassword && setIsPasswordModalOpen(false)}
+                disabled={isSavingPassword}
+                className="text-[#92959C] hover:text-[#29374A] cursor-pointer text-sm font-bold p-1 disabled:opacity-50"
+                aria-label="Tutup modal ubah kata sandi"
+              >
+                ✕
+              </button>
+            </div>
+
+            {passwordError && (
+              <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-md">
+                {passwordError}
+              </div>
+            )}
+
+            {passwordSuccess && (
+              <div role="status" className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-md">
+                {passwordSuccess}
+              </div>
+            )}
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (isSavingPassword) return;
+                setPasswordError(null);
+                setPasswordSuccess(null);
+
+                if (newPassword.length < 8) {
+                  setPasswordError("Kata sandi baru minimal 8 karakter.");
+                  return;
+                }
+                if (newPassword !== confirmNewPassword) {
+                  setPasswordError("Konfirmasi kata sandi baru tidak cocok.");
+                  return;
+                }
+
+                setIsSavingPassword(true);
+                try {
+                  const res = await fetch("/api/user/change-password", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ currentPassword, newPassword }),
+                  });
+                  const result = await res.json().catch(() => ({}));
+                  if (!res.ok) {
+                    throw new Error(result.error || "Gagal mengubah kata sandi.");
+                  }
+                  setPasswordSuccess(result.message || "Kata sandi berhasil diperbarui.");
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setConfirmNewPassword("");
+                } catch (err) {
+                  setPasswordError(err instanceof Error ? err.message : "Gagal mengubah kata sandi.");
+                } finally {
+                  setIsSavingPassword(false);
+                }
+              }}
+              className="flex flex-col gap-4 text-xs"
+            >
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="current-password" className="font-bold text-[#29374A] uppercase tracking-wide text-[11px]">
+                  Kata Sandi Saat Ini
+                </label>
+                <input
+                  id="current-password"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
+                  disabled={isSavingPassword}
+                  className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#E4DCCF] rounded-md focus:bg-[#FFFCF6] focus:outline-none focus:border-[#315E9E]"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="new-user-password" className="font-bold text-[#29374A] uppercase tracking-wide text-[11px]">
+                  Kata Sandi Baru
+                </label>
+                <input
+                  id="new-user-password"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Minimal 8 karakter"
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  disabled={isSavingPassword}
+                  className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#E4DCCF] rounded-md focus:bg-[#FFFCF6] focus:outline-none focus:border-[#315E9E]"
+                />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="confirm-new-user-password" className="font-bold text-[#29374A] uppercase tracking-wide text-[11px]">
+                  Konfirmasi Kata Sandi Baru
+                </label>
+                <input
+                  id="confirm-new-user-password"
+                  type="password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  placeholder="Ulangi kata sandi baru"
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  disabled={isSavingPassword}
+                  className="w-full px-3 py-2.5 bg-[#F7F4EE] border border-[#E4DCCF] rounded-md focus:bg-[#FFFCF6] focus:outline-none focus:border-[#315E9E]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E4DCCF]">
+                <button
+                  type="button"
+                  onClick={() => setIsPasswordModalOpen(false)}
+                  disabled={isSavingPassword}
+                  className="px-4 py-2 bg-[#F0E9DC] hover:bg-[#E4DCCF] text-[#29374A] font-semibold rounded-md transition cursor-pointer disabled:opacity-50"
+                >
+                  Tutup
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingPassword}
+                  className="px-4 py-2 bg-[#315E9E] hover:bg-[#244777] text-white font-bold rounded-md transition cursor-pointer disabled:opacity-50"
+                >
+                  {isSavingPassword ? "Menyimpan..." : "Simpan Kata Sandi"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Pop-up Konfirmasi Hapus Event dari Profil */}
       <ConfirmDialog
         open={Boolean(deleteEventTarget)}
         onClose={() => {
           setDeleteEventTarget(null);
-          setDeleteEventStep(1);
           setDeleteEventError(null);
         }}
         onConfirm={async () => {
           if (!deleteEventTarget || isDeletingEvent || !authUser) return;
-          const isExtended = Boolean(deleteEventTarget.listingExpiresAt);
-          if (isExtended && deleteEventStep === 1) {
-            setDeleteEventStep(2);
-            return;
-          }
           setIsDeletingEvent(true);
           setDeleteEventError(null);
           try {
@@ -1510,54 +1601,27 @@ export default function ProfilePage() {
             saveSubmittedEvents(authUser.id, nextSubmissions);
             setSubmissionFeedback(`"${deleteEventTarget.title}" berhasil dihapus.`);
             setDeleteEventTarget(null);
-            setDeleteEventStep(1);
           } catch (err) {
             setDeleteEventError(err instanceof Error ? err.message : "Gagal menghapus event.");
           } finally {
             setIsDeletingEvent(false);
           }
         }}
-        variant={
-          deleteEventTarget?.listingExpiresAt && deleteEventStep === 1
-            ? "warning"
-            : "danger"
-        }
-        title={
-          deleteEventTarget?.listingExpiresAt
-            ? deleteEventStep === 1
-              ? "Hapus Event Status Diperpanjang? (1/2)"
-              : "Konfirmasi Akhir Penghapusan (2/2)"
-            : "Hapus Event / Informasi?"
-        }
-        description={
-          deleteEventTarget?.listingExpiresAt
-            ? deleteEventStep === 1
-              ? "Event atau informasi ini sedang dalam status Diperpanjang. Menghapusnya akan menghentikan masa tayang aktif yang telah diperpanjang."
-              : "Apakah Anda benar-benar yakin ingin menghapus permanen event/informasi berstatus Diperpanjang ini?"
-            : "Item yang dihapus akan hilang dari daftar publik EventHub serta riwayat pengajuan Anda."
-        }
+        variant="danger"
+        title="Hapus Event / Informasi?"
+        description="Item yang dihapus akan hilang dari daftar publik EventHub serta riwayat pengajuan Anda."
         subject={
           deleteEventTarget
             ? {
-                label: `${deleteEventTarget.category} · ${deleteEventTarget.date}${
-                  deleteEventTarget.listingExpiresAt ? " · Status: Diperpanjang" : ""
-                }`,
+                label: `${deleteEventTarget.category} · ${deleteEventTarget.date}`,
                 title: deleteEventTarget.title,
                 subtitle: deleteEventTarget.location,
               }
             : undefined
         }
-        warningText={
-          deleteEventTarget?.listingExpiresAt && deleteEventStep === 1
-            ? "Diperlukan dua kali konfirmasi untuk menghapus event/informasi yang sedang dalam status Diperpanjang."
-            : "Tindakan ini bersifat permanen dan tidak dapat dibatalkan."
-        }
+        warningText="Tindakan ini bersifat permanen dan tidak dapat dibatalkan."
         errorMessage={deleteEventError}
-        confirmLabel={
-          deleteEventTarget?.listingExpiresAt && deleteEventStep === 1
-            ? "Lanjutkan Konfirmasi"
-            : "Ya, Hapus Permanen"
-        }
+        confirmLabel="Ya, Hapus Permanen"
         cancelLabel="Batal"
         isLoading={isDeletingEvent}
         loadingLabel="Menghapus..."
