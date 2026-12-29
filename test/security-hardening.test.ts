@@ -40,11 +40,14 @@ test("detectImageFormat rejects spoofed HTML, SVG, text, and truncated buffers",
   assert.equal(detectImageFormat(shortBuf), null);
 });
 
-test("isSafeImageUrl allows HTTP(S) and root-relative paths, rejects dangerous schemes", () => {
+test("isSafeImageUrl allows trusted image hosts and root-relative paths, rejects untrusted hosts and dangerous schemes", () => {
   assert.equal(isSafeImageUrl("https://example.supabase.co/storage/v1/object/public/event-images/a.jpg"), true);
+  assert.equal(isSafeImageUrl("https://images.unsplash.com/photo-1515187029135-18ee286d815b"), true);
   assert.equal(isSafeImageUrl("http://localhost:3000/poster.png"), true);
   assert.equal(isSafeImageUrl("/images/default-poster.jpg"), true);
 
+  assert.equal(isSafeImageUrl("https://evil.example/tracker.png"), false);
+  assert.equal(isSafeImageUrl("http://images.unsplash.com/photo.jpg"), false);
   assert.equal(isSafeImageUrl("javascript:alert(1)"), false);
   assert.equal(isSafeImageUrl("data:image/svg+xml,<svg/>"), false);
   assert.equal(isSafeImageUrl("//evil.example/a.jpg"), false);

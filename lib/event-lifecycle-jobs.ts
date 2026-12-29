@@ -1,6 +1,7 @@
 import { query, queryOne } from "@/lib/db";
 import { EmailDeliveryError, sendListingExpiryReminder } from "@/lib/email-lifecycle";
 import { syncEventStatuses } from "@/lib/services/event-service";
+import { deleteStorageObjectPaths } from "@/lib/services/storage-service";
 import { removeInactiveEventsFromWishlists } from "@/lib/services/wishlist-service";
 
 // Batch dinaikkan dari 5 ke 50 agar cron harian (1x/hari) tidak menumpuk antrean pengingat.
@@ -30,6 +31,7 @@ export interface EventLifecycleJobResult {
   remindersNeedsReview: number;
   remindersDead: number;
   rateLimitBucketsRemoved: number;
+  orphanAssetsRemoved: number;
 }
 
 export function getEmailRetryDelayMs(attemptCount: number): number {
@@ -235,6 +237,37 @@ export async function deliverLifecycleReminder(
   return "sent";
 }
 
+async function cleanupOrphanStorageAssets(): Promise<number> {
+  const candidates = await query<{ object_path: string }>(
+    `SELECT a.object_path
+     FROM event_storage_assets a
+     WHERE a.event_id IS NULL
+       AND a.created_at < CURRENT_TIMESTAMP - INTERVAL '24 hours'
+       AND NOT EXISTS (
+         SELECT 1
+         FROM users u
+         WHERE u.avatar_url IS NOT NULL
+           AND u.avatar_url LIKE '%' || a.object_path
+       )
+     ORDER BY a.created_at ASC
+     LIMIT 100`
+  );
+  if (candidates.length === 0) return 0;
+
+  const paths = candidates.map((row) => row.object_path);
+  const deletedFromStorage = await deleteStorageObjectPaths(paths);
+  if (deletedFromStorage.length === 0) return 0;
+
+  const deletedRows = await query<{ object_path: string }>(
+    `DELETE FROM event_storage_assets
+     WHERE event_id IS NULL
+       AND object_path = ANY($1::text[])
+     RETURNING object_path`,
+    [deletedFromStorage]
+  );
+  return deletedRows.length;
+}
+
 export async function runEventLifecycleJob(): Promise<EventLifecycleJobResult> {
   const jobRun = await queryOne<{ id: string }>(
     `INSERT INTO cron_job_runs (job_name, status)
@@ -254,6 +287,10 @@ export async function runEventLifecycleJob(): Promise<EventLifecycleJobResult> {
        WHERE reset_at < CURRENT_TIMESTAMP - INTERVAL '1 day'
        RETURNING key_hash`
     );
+    const orphanAssetsRemoved = await cleanupOrphanStorageAssets().catch((err) => {
+      console.error("[LIFECYCLE_ORPHAN_STORAGE_CLEANUP_ERROR]:", err);
+      return 0;
+    });
     const emails = await claimDueReminders();
     const settledDeliveries = await Promise.allSettled(
       emails.map((email) => deliverLifecycleReminder(email))
@@ -272,6 +309,7 @@ export async function runEventLifecycleJob(): Promise<EventLifecycleJobResult> {
       remindersNeedsReview: deliveryResults.filter((status) => status === "needs_review").length,
       remindersDead: deliveryResults.filter((status) => status === "dead").length,
       rateLimitBucketsRemoved: rateLimitBucketsRemoved.length,
+      orphanAssetsRemoved,
     };
 
     await query(

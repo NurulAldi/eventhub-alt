@@ -262,9 +262,10 @@ export async function apiGetUserRegistrations(): Promise<RegisteredEvent[]> {
  * Mengambil daftar pendaftar untuk suatu event (untuk penyelenggara)
  */
 export async function apiGetEventRegistrations(eventId: string): Promise<EventRegistration[]> {
+  const encodedId = encodeURIComponent(eventId);
   const endpoint = typeof window !== "undefined"
-    ? `/api/events/${eventId}/registrations`
-    : `${getBaseUrl()}/api/events/${eventId}/registrations`;
+    ? `/api/events/${encodedId}/registrations`
+    : `${getBaseUrl()}/api/events/${encodedId}/registrations`;
   const response = await fetch(endpoint, {
     method: "GET",
     headers: { "Content-Type": "application/json" },
@@ -569,6 +570,7 @@ export async function apiUpdateProfile(payload: {
   email?: string;
   avatarUrl?: string | null;
   university?: string | null;
+  currentPassword?: string;
 }): Promise<{
   id: string;
   name: string;

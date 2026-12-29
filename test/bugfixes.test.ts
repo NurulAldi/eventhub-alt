@@ -84,7 +84,7 @@ test("quota: 0 is rejected for regular events but allowed for information posts"
     category: "Seminar",
     date: "2026-07-10",
     location: "Aula Utama",
-    image: "https://example.com/poster.jpg",
+    image: "https://images.unsplash.com/photo-1515187029135-18ee286d815b",
     organizer: "BEM",
     quota: 0,
   };

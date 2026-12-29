@@ -2,25 +2,41 @@ import { NextRequest, NextResponse } from "next/server";
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+function isSensitiveApiPath(pathname: string): boolean {
+  return (
+    pathname.startsWith("/api/auth/") ||
+    pathname.startsWith("/api/user/") ||
+    pathname.startsWith("/api/admin/") ||
+    pathname === "/api/notifications" ||
+    pathname.startsWith("/api/notifications/") ||
+    /^\/api\/events\/[^/]+\/registrations\/?$/.test(pathname)
+  );
+}
+
 function getAllowedOrigins(request: NextRequest): Set<string> {
   const allowed = new Set<string>([request.nextUrl.origin]);
 
+  let hasValidAppUrl = false;
   const appUrl = process.env.APP_URL;
   if (appUrl) {
     try {
       allowed.add(new URL(appUrl).origin);
+      hasValidAppUrl = true;
     } catch {
       // Abaikan APP_URL yang tidak valid
     }
   }
 
-  const forwardedHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
-  if (forwardedHost) {
-    const rawProto = request.headers.get("x-forwarded-proto") || request.nextUrl.protocol.replace(":", "");
-    const proto = rawProto.split(",")[0].trim();
-    const host = forwardedHost.split(",")[0].trim();
-    if ((proto === "http" || proto === "https") && host) {
-      allowed.add(`${proto}://${host}`);
+  // Di produksi ketika APP_URL sudah dikonfigurasi, jangan bergantung pada header forwarded host.
+  if (process.env.NODE_ENV !== "production" || !hasValidAppUrl) {
+    const forwardedHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+    if (forwardedHost) {
+      const rawProto = request.headers.get("x-forwarded-proto") || request.nextUrl.protocol.replace(":", "");
+      const proto = rawProto.split(",")[0].trim();
+      const host = forwardedHost.split(",")[0].trim();
+      if ((proto === "http" || proto === "https") && host) {
+        allowed.add(`${proto}://${host}`);
+      }
     }
   }
 
@@ -55,7 +71,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  if (isSensitiveApiPath(pathname)) {
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  }
+  return response;
 }
 
 export const config = {

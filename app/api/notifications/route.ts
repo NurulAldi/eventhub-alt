@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authErrorResponse, requireUser } from "@/lib/auth";
+import { checkRateLimit, createRateLimitErrorResponse } from "@/lib/rate-limit";
 import {
   getUserNotifications,
   markAllNotificationsRead,
@@ -32,6 +33,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const user = await requireUser();
+    const rateLimit = await checkRateLimit(`notifications:sync:user:${user.id}`, 10, 60_000);
+    if (!rateLimit.success) {
+      return createRateLimitErrorResponse(rateLimit);
+    }
     const roleParam = request.nextUrl.searchParams.get("role");
     const role: NotificationRole = roleParam === "admin" && user.role === "admin" ? "admin" : "user";
 
@@ -63,7 +68,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ success: true, message: "Semua notifikasi telah ditandai dibaca." });
     }
 
-    if (body?.id && typeof body.id === "string") {
+    if (body?.id && typeof body.id === "string" && body.id.length <= 128) {
       await markNotificationRead(user.id, body.id);
       return NextResponse.json({ success: true, id: body.id });
     }

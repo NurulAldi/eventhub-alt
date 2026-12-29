@@ -21,6 +21,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const emailRateLimit = await checkRateLimit(
+      `auth:resend-verification:email:${validation.data.email}`,
+      3,
+      5 * 60_000
+    );
+    if (!emailRateLimit.success) {
+      return createRateLimitErrorResponse(emailRateLimit);
+    }
+
     const verification = createEmailVerificationToken();
     const user = await queryOne<{ name: string }>(
       `UPDATE users
