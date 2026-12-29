@@ -60,7 +60,7 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: authError.error }, { status: authError.status });
     }
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Gagal memperbarui preferensi notifikasi." },
+      { error: "Gagal memperbarui preferensi notifikasi." },
       { status: 500 }
     );
   }

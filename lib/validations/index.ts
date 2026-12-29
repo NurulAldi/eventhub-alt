@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { EVENT_TIME_ZONES } from "@/lib/event-time";
-import { isHttpUrl, isSafeImageUrl } from "@/lib/http-url";
+import { isHttpUrl, isSafeImageUrl, isSafeInternalHref } from "@/lib/http-url";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -136,7 +136,33 @@ export const updateProfileSchema = z.object({
     })
     .nullable()
     .optional(),
+  currentPassword: z
+    .string()
+    .min(1, { message: "Kata sandi saat ini wajib diisi untuk mengubah email." })
+    .max(128, { message: "Kata sandi terlalu panjang." })
+    .optional(),
 });
+
+export const descriptionBlockSchema = z.discriminatedUnion("type", [
+  z.object({
+    id: z.string().trim().min(1).max(100),
+    type: z.enum(["heading1", "heading2", "heading3", "paragraph"]),
+    content: z.string().max(10_000, { message: "Konten blok teks maksimal 10.000 karakter." }),
+  }),
+  z.object({
+    id: z.string().trim().min(1).max(100),
+    type: z.literal("image"),
+    content: z
+      .string()
+      .trim()
+      .min(1, { message: "URL gambar blok deskripsi wajib diisi." })
+      .max(2048, { message: "URL gambar blok deskripsi terlalu panjang." })
+      .refine((value) => isSafeImageUrl(value), {
+        message: "URL gambar blok deskripsi harus menggunakan HTTP(S) atau path lokal yang valid.",
+      }),
+    alt: z.string().trim().max(300, { message: "Teks alternatif gambar maksimal 300 karakter." }).optional(),
+  }),
+]);
 
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
 
@@ -153,26 +179,31 @@ const createEventBaseSchema = z.object({
   description: z
     .string()
     .trim()
-    .min(10, { message: "Deskripsi event minimal 10 karakter." }),
+    .min(10, { message: "Deskripsi event minimal 10 karakter." })
+    .max(20_000, { message: "Deskripsi event maksimal 20.000 karakter." }),
   category: z
     .string()
     .trim()
-    .min(1, { message: "Kategori event wajib diisi." }),
+    .min(1, { message: "Kategori event wajib diisi." })
+    .max(64, { message: "Kategori event maksimal 64 karakter." }),
   date: z
     .string()
     .trim()
-    .min(1, { message: "Tanggal event wajib diisi." }),
+    .min(1, { message: "Tanggal event wajib diisi." })
+    .max(64, { message: "Tanggal event terlalu panjang." }),
   timeZone: z.enum(EVENT_TIME_ZONES).default("Asia/Jakarta"),
   durationDays: z
     .number()
     .int()
     .min(1, { message: "Durasi event minimal 1 hari." })
+    .max(365, { message: "Durasi event maksimal 365 hari." })
     .default(1),
-  time: z.string().trim().optional(),
+  time: z.string().trim().max(64, { message: "Waktu event maksimal 64 karakter." }).optional(),
   location: z
     .string()
     .trim()
-    .min(1, { message: "Lokasi event wajib diisi." }),
+    .min(1, { message: "Lokasi event wajib diisi." })
+    .max(255, { message: "Lokasi event maksimal 255 karakter." }),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
   eventMode: z.enum(["offline", "online", "hybrid"]).default("offline"),
@@ -193,31 +224,33 @@ const createEventBaseSchema = z.object({
   organizer: z
     .string()
     .trim()
-    .min(1, { message: "Penyelenggara event wajib diisi." }),
+    .min(1, { message: "Penyelenggara event wajib diisi." })
+    .max(255, { message: "Penyelenggara event maksimal 255 karakter." }),
   quota: z
     .number()
     .int({ message: "Kuota event harus berupa bilangan bulat." })
     .min(0, { message: "Kuota event harus berupa angka lebih besar atau sama dengan 0." })
     .max(2147483647, { message: "Kuota event melebihi batas maksimal." })
     .default(100),
-  organizerType: z.string().trim().optional(),
-  institution: z.string().trim().optional(),
-  organizerContact: z.string().trim().optional(),
-  registrationDeadline: z.string().trim().optional(),
+  organizerType: z.string().trim().max(64).optional(),
+  institution: z.string().trim().max(255).optional(),
+  organizerContact: z.string().trim().max(255).optional(),
+  registrationDeadline: z.string().trim().max(64).optional(),
   registrationUrl: z
     .string()
     .trim()
+    .max(2048, { message: "URL registrasi terlalu panjang." })
     .optional()
     .refine((value) => !value || isHttpUrl(value), {
       message: "URL registrasi harus menggunakan HTTP atau HTTPS.",
     }),
-  descriptionBlocks: z.array(z.any()).max(10, { message: "Maksimal 10 blok konten." }).optional().default([]),
-  requirements: z.array(z.string()).optional().default([]),
-  purpose: z.string().optional(),
-  targetParticipants: z.string().optional(),
-  speakers: z.string().optional(),
-  facilities: z.array(z.string()).optional(),
-  contactPic: z.string().trim().optional(),
+  descriptionBlocks: z.array(descriptionBlockSchema).max(10, { message: "Maksimal 10 blok konten." }).optional().default([]),
+  requirements: z.array(z.string().trim().max(500)).max(50, { message: "Maksimal 50 item persyaratan." }).optional().default([]),
+  purpose: z.string().max(5000, { message: "Tujuan kegiatan maksimal 5.000 karakter." }).optional(),
+  targetParticipants: z.string().max(5000, { message: "Target peserta maksimal 5.000 karakter." }).optional(),
+  speakers: z.string().max(5000, { message: "Informasi pembicara maksimal 5.000 karakter." }).optional(),
+  facilities: z.array(z.string().trim().max(300)).max(50, { message: "Maksimal 50 item fasilitas." }).optional(),
+  contactPic: z.string().trim().max(255).optional(),
 });
 
 export const createEventSchema = createEventBaseSchema.superRefine((data, ctx) => {
@@ -271,15 +304,15 @@ const updateEventFields = {
   organizerContact: createEventBaseSchema.shape.organizerContact,
   registrationDeadline: createEventBaseSchema.shape.registrationDeadline,
   registrationUrl: createEventBaseSchema.shape.registrationUrl,
-  descriptionBlocks: z.array(z.any()).max(10, { message: "Maksimal 10 blok konten." }),
-  requirements: z.array(z.string()),
+  descriptionBlocks: z.array(descriptionBlockSchema).max(10, { message: "Maksimal 10 blok konten." }),
+  requirements: z.array(z.string().trim().max(500)).max(50, { message: "Maksimal 50 item persyaratan." }),
   purpose: createEventBaseSchema.shape.purpose,
   targetParticipants: createEventBaseSchema.shape.targetParticipants,
   speakers: createEventBaseSchema.shape.speakers,
   facilities: createEventBaseSchema.shape.facilities,
   contactPic: createEventBaseSchema.shape.contactPic,
   status: z.enum(["pending_review", "needs_revision", "rejected", "active"]),
-  rejectionReason: z.string(),
+  rejectionReason: z.string().max(2000, { message: "Alasan penolakan/revisi maksimal 2.000 karakter." }),
 };
 
 export const updateEventSchema = z.object(updateEventFields).partial().superRefine((data, ctx) => {
@@ -316,5 +349,37 @@ export const notificationPreferencesSchema = z.object({
   reminderEvent: z.boolean().optional(),
   updateEvent: z.boolean().optional(),
   generalInfo: z.boolean().optional(),
-  eventReminders: z.record(z.string(), z.string().nullable()).optional(),
+  eventReminders: z
+    .record(z.string().min(1).max(64), z.enum(["7d", "3d", "1d"]).nullable())
+    .refine((obj) => Object.keys(obj).length <= 200, {
+      message: "Maksimal 200 pengingat event.",
+    })
+    .optional(),
+});
+
+/**
+ * Schema Notifikasi Admin
+ */
+export const adminCreateNotificationSchema = z.object({
+  userId: z.string().trim().refine((value) => isUuid(value), {
+    message: "Format userId tidak valid.",
+  }),
+  title: z
+    .string()
+    .trim()
+    .min(1, { message: "Judul notifikasi wajib diisi." })
+    .max(255, { message: "Judul notifikasi maksimal 255 karakter." }),
+  message: z
+    .string()
+    .trim()
+    .min(1, { message: "Pesan notifikasi wajib diisi." })
+    .max(2000, { message: "Pesan notifikasi maksimal 2.000 karakter." }),
+  href: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .refine((value) => value === undefined || isSafeInternalHref(value), {
+      message: "Tautan notifikasi harus berupa path internal yang valid (diawali '/').",
+    }),
 });

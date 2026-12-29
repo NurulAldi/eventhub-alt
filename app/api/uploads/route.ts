@@ -86,13 +86,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Gagal mengunggah gambar ke Supabase Storage." }, { status: 502 });
     }
 
-    if (purpose === "event") {
-      try {
-        await registerStorageUpload(objectPath, user.id);
-      } catch (dbError) {
-        await deleteStorageObjectPaths([objectPath]).catch(() => undefined);
-        throw dbError;
-      }
+    try {
+      await registerStorageUpload(objectPath, user.id);
+    } catch (dbError) {
+      await deleteStorageObjectPaths([objectPath]).catch(() => undefined);
+      throw dbError;
     }
 
     return NextResponse.json({
@@ -103,7 +101,7 @@ export async function POST(request: NextRequest) {
     const authError = authErrorResponse(error);
     if (authError) return NextResponse.json({ error: authError.error }, { status: authError.status });
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Gagal memproses upload gambar." },
+      { error: "Gagal memproses upload gambar." },
       { status: 500 }
     );
   }

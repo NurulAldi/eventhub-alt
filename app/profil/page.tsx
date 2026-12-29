@@ -72,6 +72,7 @@ export default function ProfilePage() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
+  const [editEmailPassword, setEditEmailPassword] = useState("");
   const [editUniversity, setEditUniversity] = useState("");
   const [editAvatarFile, setEditAvatarFile] = useState<File | null>(null);
   const [editAvatarPreview, setEditAvatarPreview] = useState("");
@@ -460,6 +461,7 @@ export default function ProfilePage() {
     revokeAvatarBlobUrl();
     setEditName(authUser.name || "");
     setEditEmail(authUser.email || "");
+    setEditEmailPassword("");
     setEditUniversity(authUser.university || "");
     setEditAvatarFile(null);
     setEditAvatarPreview(authUser.avatarUrl || "");
@@ -545,12 +547,18 @@ export default function ProfilePage() {
       }
 
       const emailChanged = editEmail.trim().toLowerCase() !== authUser.email.toLowerCase();
+      if (emailChanged && !editEmailPassword) {
+        setProfileError("Masukkan kata sandi saat ini untuk mengubah alamat email.");
+        setIsSavingProfile(false);
+        return;
+      }
       await updateProfile({
         name: editName.trim(),
-        ...(emailChanged ? { email: editEmail.trim() } : {}),
+        ...(emailChanged ? { email: editEmail.trim(), currentPassword: editEmailPassword } : {}),
         university: editUniversity.trim() || null,
         avatarUrl: finalAvatarUrl,
       });
+      setEditEmailPassword("");
       setEditAvatarFile(null);
 
       setProfileSuccess(
@@ -1390,6 +1398,24 @@ export default function ProfilePage() {
                   className="px-3.5 py-2.5 bg-[#FFFCF6] border border-[#E4DCCF] rounded-md text-[#29374A] focus:outline-none focus:border-[#315E9E] transition"
                 />
               </div>
+
+              {editEmail.trim().toLowerCase() !== authUser.email.toLowerCase() && (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="edit-email-password" className="font-bold text-[#29374A]">
+                    Kata Sandi Saat Ini <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="edit-email-password"
+                    type="password"
+                    required
+                    value={editEmailPassword}
+                    onChange={(e) => setEditEmailPassword(e.target.value)}
+                    placeholder="Konfirmasi kata sandi untuk mengubah email"
+                    autoComplete="current-password"
+                    className="px-3.5 py-2.5 bg-[#FFFCF6] border border-[#E4DCCF] rounded-md text-[#29374A] focus:outline-none focus:border-[#315E9E] transition"
+                  />
+                </div>
+              )}
 
               {/* Universitas / Instansi */}
               <div className="flex flex-col gap-1.5">

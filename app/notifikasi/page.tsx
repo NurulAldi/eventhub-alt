@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiGetEvents } from "@/lib/api";
+import { isSafeInternalHref } from "@/lib/http-url";
 import { useAuth } from "@/context/AuthContext";
 import {
   AppNotification,
@@ -132,7 +133,7 @@ export default function NotificationsPage() {
                   {formatNotificationTime(notification.createdAt, currentTime)}
                 </time>
                 <p className="mt-1 text-sm text-[#6F7580]">{notification.message}</p>
-                {notification.href && <Link href={notification.href} onClick={() => { if (user?.id) markNotificationRead(user.id, notification.id); }} className="inline-block mt-2 text-xs font-semibold underline">Lihat Detail</Link>}
+                {notification.href && isSafeInternalHref(notification.href) && <Link href={notification.href} onClick={() => { if (user?.id) markNotificationRead(user.id, notification.id); }} className="inline-block mt-2 text-xs font-semibold underline">Lihat Detail</Link>}
               </div>
               {!notification.read && <button type="button" onClick={() => { if (!user?.id) return; markNotificationRead(user.id, notification.id); setNotifications(readNotifications(user.id).filter((item) => item.role === role)); }} className="text-[11px] font-semibold text-blue-700">Tandai dibaca</button>}
             </div>

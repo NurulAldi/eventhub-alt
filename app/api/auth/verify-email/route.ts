@@ -35,6 +35,10 @@ export async function POST(request: NextRequest) {
            pending_email = NULL,
            email_verification_token_hash = NULL,
            email_verification_expires_at = NULL,
+           session_version = CASE
+             WHEN candidate.pending_email IS NOT NULL THEN COALESCE(account.session_version, 1) + 1
+             ELSE COALESCE(account.session_version, 1)
+           END,
            updated_at = CURRENT_TIMESTAMP
        FROM candidate
        WHERE account.id = candidate.id

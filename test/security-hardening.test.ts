@@ -1,11 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { detectImageFormat } from "../lib/image-validation";
-import { isSafeImageUrl } from "../lib/http-url";
+import { isSafeImageUrl, isSafeInternalHref } from "../lib/http-url";
+import { getClientIp } from "../lib/rate-limit";
 import {
+  adminCreateNotificationSchema,
   changePasswordSchema,
   createEventSchema,
+  descriptionBlockSchema,
   forgotPasswordSchema,
+  notificationPreferencesSchema,
   resetPasswordSchema,
   updateProfileSchema,
 } from "../lib/validations";
@@ -106,5 +110,112 @@ test("password reset and change password schemas validate tokens and password ru
       newPassword: "SamePassword123",
     }).success,
     false
+  );
+});
+
+test("getClientIp prefers trusted proxy headers and ignores spoofed leftmost X-Forwarded-For", () => {
+  const vercelReq = new Request("https://eventhub.example/api/auth/login", {
+    headers: {
+      "x-forwarded-for": "1.2.3.4, 5.6.7.8",
+      "x-vercel-forwarded-for": "203.0.113.10",
+    },
+  });
+  assert.equal(getClientIp(vercelReq), "203.0.113.10");
+
+  const spoofedXffReq = new Request("https://eventhub.example/api/auth/login", {
+    headers: {
+      "x-forwarded-for": "198.51.100.99, 203.0.113.25",
+    },
+  });
+  assert.equal(getClientIp(spoofedXffReq), "203.0.113.25");
+});
+
+test("descriptionBlockSchema rejects unsafe image URLs and non-string content", () => {
+  assert.equal(
+    descriptionBlockSchema.safeParse({
+      id: "b1",
+      type: "paragraph",
+      content: "Konten paragraf aman",
+    }).success,
+    true
+  );
+  assert.equal(
+    descriptionBlockSchema.safeParse({
+      id: "b2",
+      type: "paragraph",
+      content: { injected: true },
+    }).success,
+    false
+  );
+  assert.equal(
+    descriptionBlockSchema.safeParse({
+      id: "b3",
+      type: "image",
+      content: "javascript:alert(1)",
+    }).success,
+    false
+  );
+  assert.equal(
+    descriptionBlockSchema.safeParse({
+      id: "b4",
+      type: "image",
+      content: "data:image/svg+xml,<svg/>",
+    }).success,
+    false
+  );
+  assert.equal(
+    descriptionBlockSchema.safeParse({
+      id: "b5",
+      type: "image",
+      content: "https://example.supabase.co/storage/v1/object/public/event-images/pic.png",
+    }).success,
+    true
+  );
+});
+
+test("isSafeInternalHref and adminCreateNotificationSchema reject javascript and external URLs", () => {
+  assert.equal(isSafeInternalHref("/event/evt_123"), true);
+  assert.equal(isSafeInternalHref("/pengajuan-event?edit=evt_123"), true);
+  assert.equal(isSafeInternalHref("javascript:alert(1)"), false);
+  assert.equal(isSafeInternalHref("https://evil.example"), false);
+  assert.equal(isSafeInternalHref("//evil.example/path"), false);
+
+  const validUuid = "123e4567-e89b-12d3-a456-426614174000";
+  assert.equal(
+    adminCreateNotificationSchema.safeParse({
+      userId: validUuid,
+      title: "Info",
+      message: "Pesan aman",
+      href: "/profil",
+    }).success,
+    true
+  );
+  assert.equal(
+    adminCreateNotificationSchema.safeParse({
+      userId: validUuid,
+      title: "Info",
+      message: "Pesan berbahaya",
+      href: "javascript:alert(1)",
+    }).success,
+    false
+  );
+});
+
+test("notificationPreferencesSchema rejects oversized eventReminders maps and invalid triggers", () => {
+  const oversized: Record<string, "1d"> = {};
+  for (let i = 0; i < 201; i++) {
+    oversized[`evt_${i}`] = "1d";
+  }
+  assert.equal(
+    notificationPreferencesSchema.safeParse({ eventReminders: oversized }).success,
+    false
+  );
+  assert.equal(
+    notificationPreferencesSchema.safeParse({ eventReminders: { evt_1: "99d" } }).success,
+    false
+  );
+  assert.equal(
+    notificationPreferencesSchema.safeParse({ eventReminders: { evt_1: "3d" } }).success,
+    true
   );
 });

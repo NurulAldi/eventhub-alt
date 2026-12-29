@@ -7,16 +7,37 @@ function hashKey(key: string): string {
 }
 
 /**
- * Ekstrak IP client dari request headers
+ * Ekstrak IP client dari request headers dengan prioritas header proxy tepercaya.
+ * Menghindari mengambil elemen pertama X-Forwarded-For yang dapat dipalsukan client.
  */
 export function getClientIp(request: Request): string {
+  const trustedSingleIpHeaders = [
+    "x-vercel-forwarded-for",
+    "cf-connecting-ip",
+    "x-real-ip",
+  ];
+  for (const headerName of trustedSingleIpHeaders) {
+    const raw = request.headers.get(headerName);
+    if (raw) {
+      const candidate = raw.split(",")[0]?.trim();
+      if (candidate) return candidate.slice(0, 64);
+    }
+  }
+
   const xForwardedFor = request.headers.get("x-forwarded-for");
   if (xForwardedFor) {
-    const firstIp = xForwardedFor.split(",")[0].trim();
-    if (firstIp) return firstIp;
+    const ips = xForwardedFor
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (ips.length > 0) {
+      const configuredHops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "1", 10);
+      const trustedHops = Number.isInteger(configuredHops) && configuredHops >= 1 ? configuredHops : 1;
+      const index = Math.max(0, ips.length - trustedHops);
+      return ips[index].slice(0, 64);
+    }
   }
-  const xRealIp = request.headers.get("x-real-ip");
-  if (xRealIp) return xRealIp.trim();
+
   return "127.0.0.1";
 }
 

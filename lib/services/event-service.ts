@@ -478,12 +478,16 @@ export async function getAllEvents(filters: EventFilters = {}): Promise<Event[]>
 
   // Filter Pencarian (title, description, organizer, location)
   if (filters.search && filters.search.trim()) {
-    const searchPattern = `%${filters.search.trim()}%`;
+    const escapedSearch = filters.search
+      .trim()
+      .slice(0, 100)
+      .replace(/[\\%_]/g, (ch) => `\\${ch}`);
+    const searchPattern = `%${escapedSearch}%`;
     conditions.push(`(
-      title ILIKE $${paramIndex} OR
-      description ILIKE $${paramIndex} OR
-      organizer ILIKE $${paramIndex} OR
-      location ILIKE $${paramIndex}
+      title ILIKE $${paramIndex} ESCAPE '\\' OR
+      description ILIKE $${paramIndex} ESCAPE '\\' OR
+      organizer ILIKE $${paramIndex} ESCAPE '\\' OR
+      location ILIKE $${paramIndex} ESCAPE '\\'
     )`);
     params.push(searchPattern);
     paramIndex++;

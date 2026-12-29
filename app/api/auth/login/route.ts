@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { queryOne } from "@/lib/db";
 import { setSession, verifyPassword, type AuthUser } from "@/lib/auth";
 import { loginSchema, formatZodError } from "@/lib/validations";
-import { checkRateLimit, createRateLimitErrorResponse, getClientIp } from "@/lib/rate-limit";
+import { checkRateLimit, createRateLimitErrorResponse, getClientIp, resetRateLimit } from "@/lib/rate-limit";
 
 interface LoginRow extends AuthUser {
   password_hash: string;
@@ -36,6 +36,12 @@ export async function POST(request: NextRequest) {
 
     const { email, password } = validation.data;
 
+    // 2b. Rate limiting per akun (email) agar tidak dapat di-bypass dengan rotasi IP
+    const emailRateLimit = await checkRateLimit(`auth:login:email:${email}`, 5, 5 * 60_000);
+    if (!emailRateLimit.success) {
+      return createRateLimitErrorResponse(emailRateLimit);
+    }
+
     const user = await queryOne<LoginRow>(
       `SELECT id, name, email, university, avatar_url AS "avatarUrl", role, password_hash,
               is_active AS "isActive", email_verified AS "emailVerified",
@@ -68,6 +74,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    await resetRateLimit(`auth:login:email:${email}`).catch(() => undefined);
     await setSession(user.id, user.sessionVersion);
 
     return NextResponse.json({

@@ -24,16 +24,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const GENERIC_REGISTER_MESSAGE =
+      "Jika email belum terdaftar, email verifikasi telah dikirim. Periksa kotak masuk atau gunakan fitur kirim ulang verifikasi.";
+
     const { name, email, university, password } = validation.data;
     const pendingConflict = await queryOne<{ id: string }>(
       `SELECT id FROM users WHERE LOWER(pending_email) = LOWER($1) LIMIT 1`,
       [email]
     );
     if (pendingConflict) {
-      return NextResponse.json(
-        { error: "Email tersebut sedang menunggu verifikasi pada akun lain." },
-        { status: 409 }
-      );
+      return NextResponse.json({ message: GENERIC_REGISTER_MESSAGE }, { status: 201 });
     }
     const verification = createEmailVerificationToken();
     const user = await queryOne<{ id: string }>(
@@ -49,7 +49,12 @@ export async function POST(request: NextRequest) {
            email_verification_token_hash = EXCLUDED.email_verification_token_hash,
            email_verification_expires_at = EXCLUDED.email_verification_expires_at,
            updated_at = CURRENT_TIMESTAMP
-       WHERE users.email_verified = FALSE AND users.is_active = TRUE
+       WHERE users.email_verified = FALSE
+         AND users.is_active = TRUE
+         AND (
+           users.email_verification_expires_at IS NULL
+           OR users.email_verification_expires_at <= CURRENT_TIMESTAMP
+         )
        RETURNING id`,
       [
         name,
@@ -62,17 +67,7 @@ export async function POST(request: NextRequest) {
     );
 
     if (!user) {
-      const existing = await queryOne<{ is_active: boolean }>(
-        `SELECT is_active FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
-        [email]
-      );
-      if (existing && !existing.is_active) {
-        return NextResponse.json(
-          { error: "Akun dengan email ini telah dinonaktifkan oleh administrator." },
-          { status: 403 }
-        );
-      }
-      return NextResponse.json({ error: "Email tersebut sudah terdaftar." }, { status: 409 });
+      return NextResponse.json({ message: GENERIC_REGISTER_MESSAGE }, { status: 201 });
     }
 
     try {
@@ -86,7 +81,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { message: "Email verifikasi telah dikirim. Verifikasi email sebelum masuk." },
+      { message: GENERIC_REGISTER_MESSAGE },
       { status: 201 }
     );
   } catch (error) {

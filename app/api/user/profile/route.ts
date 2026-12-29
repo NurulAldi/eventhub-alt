@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { queryOne } from "@/lib/db";
-import { authErrorResponse, requireUser, type AuthUser } from "@/lib/auth";
+import { query, queryOne } from "@/lib/db";
+import { authErrorResponse, requireUser, verifyPassword, type AuthUser } from "@/lib/auth";
 import { updateProfileSchema, formatZodError } from "@/lib/validations";
-import { createEmailVerificationToken, sendVerificationEmail } from "@/lib/email-verification";
+import {
+  createEmailVerificationToken,
+  sendEmailChangeNotice,
+  sendVerificationEmail,
+} from "@/lib/email-verification";
 import { checkRateLimit, createRateLimitErrorResponse } from "@/lib/rate-limit";
+import { deleteStorageObjectPaths, getStorageObjectPath } from "@/lib/services/storage-service";
 
 export async function PATCH(request: NextRequest) {
   try {
@@ -51,6 +56,27 @@ export async function PATCH(request: NextRequest) {
         return createRateLimitErrorResponse(rateLimit);
       }
 
+      if (!body.currentPassword) {
+        return NextResponse.json(
+          { error: "Kata sandi saat ini wajib diisi untuk mengubah email akun." },
+          { status: 400 }
+        );
+      }
+
+      const account = await queryOne<{ password_hash: string }>(
+        `SELECT password_hash FROM users WHERE id = $1 AND is_active = TRUE`,
+        [currentUser.id]
+      );
+      const isPasswordValid = account
+        ? await verifyPassword(body.currentPassword, account.password_hash)
+        : false;
+      if (!isPasswordValid) {
+        return NextResponse.json(
+          { error: "Kata sandi saat ini tidak sesuai." },
+          { status: 400 }
+        );
+      }
+
       const conflict = await queryOne<{ id: string }>(
         `SELECT id
          FROM users
@@ -91,9 +117,30 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Gagal memperbarui profil pengguna." }, { status: 500 });
     }
 
+    // Hapus foto profil lama dari Supabase Storage jika diganti atau dihapus
+    if (body.avatarUrl !== undefined && currentUser.avatarUrl && currentUser.avatarUrl !== avatarUrl) {
+      const oldAvatarPath = getStorageObjectPath(currentUser.avatarUrl);
+      if (oldAvatarPath) {
+        const deletedAssets = await query<{ object_path: string }>(
+          `DELETE FROM event_storage_assets
+           WHERE object_path = $1
+             AND owner_user_id = $2
+             AND event_id IS NULL
+           RETURNING object_path`,
+          [oldAvatarPath, currentUser.id]
+        ).catch(() => []);
+        if (deletedAssets.length > 0) {
+          await deleteStorageObjectPaths(deletedAssets.map((a) => a.object_path)).catch(() => undefined);
+        }
+      }
+    }
+
     if (emailChanged && verification) {
       try {
         await sendVerificationEmail(email, name, verification.token);
+        await sendEmailChangeNotice(currentUser.email, name, email).catch((noticeErr) => {
+          console.error("[API_USER_PROFILE_EMAIL_NOTICE_ERROR]:", noticeErr);
+        });
       } catch (error) {
         console.error("[API_USER_PROFILE_EMAIL_VERIFICATION_ERROR]:", error);
         return NextResponse.json(

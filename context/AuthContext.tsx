@@ -22,7 +22,13 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<UserProfile>;
   register: (data: { name: string; email: string; university?: string; password: string }) => Promise<void>;
-  updateProfile: (data: { name: string; email?: string; avatarUrl?: string | null; university?: string | null }) => Promise<void>;
+  updateProfile: (data: {
+    name: string;
+    email?: string;
+    avatarUrl?: string | null;
+    university?: string | null;
+    currentPassword?: string;
+  }) => Promise<void>;
   refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
   /**
@@ -124,6 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     email?: string;
     avatarUrl?: string | null;
     university?: string | null;
+    currentPassword?: string;
   }) => {
     const response = await fetch("/api/user/profile", {
       method: "PATCH",

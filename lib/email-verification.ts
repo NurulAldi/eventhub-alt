@@ -79,3 +79,37 @@ export async function sendVerificationEmail(
     throw new Error(`Layanan email menolak pengiriman (HTTP ${response.status}).${detail}`);
   }
 }
+
+export async function sendEmailChangeNotice(
+  oldEmail: string,
+  name: string,
+  newEmail: string
+): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM;
+  if (!apiKey || !from) return;
+
+  const safeName = escapeHtml(name);
+  const safeNewEmail = escapeHtml(newEmail);
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [oldEmail],
+      subject: "Pemberitahuan permintaan perubahan email akun EventHub",
+      html: `<p>Halo ${safeName},</p><p>Kami menerima permintaan perubahan alamat email akun EventHub Anda ke <strong>${safeNewEmail}</strong>.</p><p>Jika Anda tidak melakukan permintaan ini, segera ubah kata sandi akun Anda untuk mengamankan akun.</p>`,
+      text: `Halo ${name},\n\nKami menerima permintaan perubahan alamat email akun EventHub Anda ke ${newEmail}.\n\nJika Anda tidak melakukan permintaan ini, segera ubah kata sandi akun Anda untuk mengamankan akun.`,
+    }),
+    signal: AbortSignal.timeout(10_000),
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    console.error("[EMAIL_CHANGE_NOTICE_ERROR]:", response.status);
+  }
+}

@@ -8,6 +8,7 @@ import { getAllEvents, createEvent, EventFilters } from "@/lib/services/event-se
 import { authErrorResponse, requireUser } from "@/lib/auth";
 import { createEventSchema, formatZodError } from "@/lib/validations";
 import { getEventSubmissionWindowError } from "@/lib/event-time";
+import { checkRateLimit, createRateLimitErrorResponse } from "@/lib/rate-limit";
 
 export async function GET(request: NextRequest) {
   try {
@@ -61,7 +62,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         error: "Gagal mengambil daftar event dari database.",
-        message: error instanceof Error ? error.message : "Terjadi kesalahan internal pada server.",
       },
       { status: 500 }
     );
@@ -76,6 +76,11 @@ export async function POST(request: NextRequest) {
         { error: "Pengajuan event hanya dapat dilakukan oleh user biasa." },
         { status: 403 }
       );
+    }
+
+    const rateLimit = await checkRateLimit(`events:create:user:${user.id}`, 10, 10 * 60_000);
+    if (!rateLimit.success) {
+      return createRateLimitErrorResponse(rateLimit);
     }
 
     const body = await request.json().catch(() => null);
@@ -126,7 +131,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       {
-        error: errorMessage,
+        error: isValidationError ? errorMessage : "Gagal menambahkan event.",
       },
       { status: isValidationError ? 400 : 500 }
     );

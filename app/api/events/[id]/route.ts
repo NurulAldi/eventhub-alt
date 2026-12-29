@@ -17,6 +17,7 @@ import { registerUserForEvent, RegistrationError } from "@/lib/services/registra
 import { authErrorResponse, getCurrentUser, requireUser } from "@/lib/auth";
 import { updateEventSchema, registerTicketSchema, formatZodError } from "@/lib/validations";
 import { getEventSubmissionWindowError } from "@/lib/event-time";
+import { checkRateLimit, createRateLimitErrorResponse } from "@/lib/rate-limit";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -52,7 +53,6 @@ export async function GET(
     return NextResponse.json(
       {
         error: "Gagal mengambil detail event dari database.",
-        message: error instanceof Error ? error.message : "Terjadi kesalahan internal.",
       },
       { status: 500 }
     );
@@ -167,7 +167,7 @@ export async function PATCH(
       errorMessage.includes("tidak dapat");
 
     return NextResponse.json(
-      { error: errorMessage },
+      { error: isValidationError ? errorMessage : "Gagal memperbarui event." },
       { status: isValidationError ? 400 : 500 }
     );
   }
@@ -190,6 +190,11 @@ export async function POST(
         { error: "Akun dengan role admin tidak dapat mendaftar event." },
         { status: 403 }
       );
+    }
+
+    const rateLimit = await checkRateLimit(`events:register:user:${user.id}`, 15, 5 * 60_000);
+    if (!rateLimit.success) {
+      return createRateLimitErrorResponse(rateLimit);
     }
 
     const body = await request.json().catch(() => null);
@@ -222,7 +227,7 @@ export async function POST(
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Gagal mendaftarkan peserta." },
+      { error: "Gagal mendaftarkan peserta." },
       { status: 500 }
     );
   }
@@ -296,7 +301,6 @@ export async function DELETE(
     return NextResponse.json(
       {
         error: "Gagal menghapus event dari database.",
-        message: error instanceof Error ? error.message : "Terjadi kesalahan internal.",
       },
       { status: 500 }
     );

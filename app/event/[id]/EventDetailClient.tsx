@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { use, useState, useEffect, Suspense } from "react";
 import Image from "next/image";
@@ -13,7 +13,7 @@ import { Event, RegisteredEvent } from "@/types";
 import { isEventInWishlist, pruneWishlistIds, subscribeToWishlist, subscribeToWishlistError, toggleWishlist } from "@/lib/wishlist";
 import { getPopularityLabel } from "@/lib/event-popularity";
 import { getEventLifecycleStatus } from "@/lib/event-lifecycle";
-import { isHttpUrl } from "@/lib/http-url";
+import { isHttpUrl, isSafeImageUrl } from "@/lib/http-url";
 import { addRegisteredTicket, getRegisteredTickets, isEventRegistered, removeRegisteredTickets, saveRegisteredTickets, subscribeToTickets } from "@/lib/tickets";
 const EventLocationPreview = dynamic(() => import("@/components/EventLocationPreview"), { ssr: false });
 
@@ -476,14 +476,19 @@ function EventDetailContent({ params }: Props) {
   const descriptionBlocks = event.descriptionBlocks?.length
     ? event.descriptionBlocks
     : [{ id: "legacy", type: "paragraph", content: event.description } as DescriptionBlock];
-  const renderDescriptionBlocks = () => descriptionBlocks.map((block) => {
+  const renderDescriptionBlocks = () => descriptionBlocks.map((block, index) => {
+    if (!block || typeof block !== "object" || typeof block.content !== "string") {
+      return null;
+    }
+    const key = typeof block.id === "string" && block.id ? block.id : `block-${index}`;
     if (block.type === "image") {
+      if (!isSafeImageUrl(block.content)) return null;
       return (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          key={block.id}
+          key={key}
           src={block.content}
-          alt={block.alt || "Gambar deskripsi event"}
+          alt={typeof block.alt === "string" && block.alt ? block.alt : "Gambar deskripsi event"}
           className="max-h-96 w-full rounded-2xl object-cover shadow-sm my-4"
         />
       );
@@ -491,7 +496,7 @@ function EventDetailContent({ params }: Props) {
     const Tag = block.type === "paragraph" ? "p" : block.type === "heading1" ? "h3" : block.type === "heading2" ? "h4" : "h5";
     return (
       <Tag
-        key={block.id}
+        key={key}
         className={block.type === "paragraph" ? "text-gray-600" : "font-bold text-gray-900 text-lg mt-4"}
       >
         {block.content}
