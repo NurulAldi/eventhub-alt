@@ -8,6 +8,7 @@ import { up as fixUserNotificationsCompositePk } from "@/lib/migrations/012_user
 import { up as addUsersEmailLowerUnique } from "@/lib/migrations/013_users_email_lower_unique";
 import { up as removeMonetization } from "@/lib/migrations/014_remove_monetization";
 import { up as addPasswordResetAndSessionVersion } from "@/lib/migrations/015_password_reset_and_session_version";
+import { up as removeQrCode } from "@/lib/migrations/016_remove_qr_code";
 
 const MIGRATIONS = [
   { version: "001_event_schedule_and_archive", up: addEventScheduleAndArchive },
@@ -19,6 +20,7 @@ const MIGRATIONS = [
   { version: "013_users_email_lower_unique", up: addUsersEmailLowerUnique },
   { version: "014_remove_monetization", up: removeMonetization },
   { version: "015_password_reset_and_session_version", up: addPasswordResetAndSessionVersion },
+  { version: "016_remove_qr_code", up: removeQrCode },
 ];
 
 const MIGRATION_LOCK_ID = 74_351_910_271;

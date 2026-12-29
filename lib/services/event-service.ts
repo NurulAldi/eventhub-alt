@@ -22,6 +22,8 @@ export interface EventFilters {
   location?: "semua" | "online" | "offline" | string;
   status?: string;
   sortBy?: "terbaru" | "populer" | "deadline-terdekat" | "harga-rendah" | string;
+  limit?: number;
+  offset?: number;
 }
 
 export class EventDeletionConflictError extends Error {
@@ -374,6 +376,10 @@ export function validateEventInput(
   };
 }
 
+const STATUS_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
+let lastStatusSyncAt = 0;
+let inFlightStatusSync: Promise<void> | null = null;
+
 export async function syncEventStatuses(): Promise<void> {
   await query(`
     UPDATE events
@@ -402,6 +408,24 @@ export async function syncEventStatuses(): Promise<void> {
 
   // Event yang otomatis ditutup/dibatalkan juga harus hilang dari wishlist.
   await removeInactiveEventsFromWishlists();
+  lastStatusSyncAt = Date.now();
+}
+
+/**
+ * Throttled status sync untuk endpoint baca agar tidak memicu write-on-every-GET.
+ */
+export async function syncEventStatusesIfStale(
+  cooldownMs = STATUS_SYNC_COOLDOWN_MS
+): Promise<void> {
+  if (Date.now() - lastStatusSyncAt < cooldownMs) {
+    return;
+  }
+  if (!inFlightStatusSync) {
+    inFlightStatusSync = syncEventStatuses().finally(() => {
+      inFlightStatusSync = null;
+    });
+  }
+  await inFlightStatusSync;
 }
 
 /**
@@ -409,7 +433,7 @@ export async function syncEventStatuses(): Promise<void> {
  */
 export async function getUserSubmissions(userId: string): Promise<Event[]> {
   if (!userId) return [];
-  await syncEventStatuses();
+  await syncEventStatusesIfStale();
   const rows = await query<DatabaseEventRow>(
     `SELECT * FROM events
      WHERE created_by = $1
@@ -420,7 +444,7 @@ export async function getUserSubmissions(userId: string): Promise<Event[]> {
 }
 
 export async function getAdminEvents(): Promise<Event[]> {
-  await syncEventStatuses();
+  await syncEventStatusesIfStale();
   const rows = await query<DatabaseEventRow>(
     `SELECT * FROM events
      WHERE archived_at IS NULL
@@ -441,7 +465,7 @@ export async function getPendingEventSubmissions(): Promise<Event[]> {
 }
 
 export async function getAllEvents(filters: EventFilters = {}): Promise<Event[]> {
-  await syncEventStatuses();
+  await syncEventStatusesIfStale();
   const conditions: string[] = [];
   const params: unknown[] = [];
   let paramIndex = 1;
@@ -533,7 +557,18 @@ export async function getAllEvents(filters: EventFilters = {}): Promise<Event[]>
     orderClause = `ORDER BY ${openStatusFirst}, COALESCE(activated_at, updated_at, created_at) DESC NULLS LAST, date DESC`;
   }
 
-  const sql = `SELECT * FROM events ${combinedWhereClause} ${orderClause};`;
+  let paginationClause = "";
+  if (typeof filters.limit === "number" && Number.isInteger(filters.limit) && filters.limit > 0) {
+    const safeLimit = Math.min(filters.limit, 200);
+    paginationClause += ` LIMIT $${paramIndex++}`;
+    params.push(safeLimit);
+  }
+  if (typeof filters.offset === "number" && Number.isInteger(filters.offset) && filters.offset > 0) {
+    paginationClause += ` OFFSET $${paramIndex++}`;
+    params.push(filters.offset);
+  }
+
+  const sql = `SELECT * FROM events ${combinedWhereClause} ${orderClause}${paginationClause};`;
   const rows = await query<DatabaseEventRow>(sql, params);
 
   return rows.map(mapRowToEvent);

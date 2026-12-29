@@ -80,7 +80,6 @@ export interface RegisteredEvent {
   eventPrice: number;
   registeredAt: string;
   ticketStatus: "active" | "completed" | "cancelled";
-  qrCodeMock?: string;
 }
 
 export interface EventRegistration extends RegisteredEvent {

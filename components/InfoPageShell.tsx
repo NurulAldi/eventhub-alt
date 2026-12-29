@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 export type InfoPageSlug =
   | "tentang-kami"
   | "syarat-ketentuan"
+  | "kebijakan-privasi"
   | "kontak";
 
 interface InfoNavItem {
@@ -25,6 +26,12 @@ const INFO_NAV_ITEMS: InfoNavItem[] = [
     href: "/syarat-ketentuan",
     label: "Syarat & Ketentuan",
     shortDesc: "Aturan layanan & moderasi konten",
+  },
+  {
+    slug: "kebijakan-privasi",
+    href: "/kebijakan-privasi",
+    label: "Kebijakan Privasi",
+    shortDesc: "Perlindungan & pengelolaan data pribadi",
   },
   {
     slug: "kontak",

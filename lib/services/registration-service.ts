@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { getPool, query, queryOne } from "@/lib/db";
 import { Event, RegisteredEvent } from "@/types";
-import { mapRowToEvent, DatabaseEventRow, syncEventStatuses } from "./event-service";
+import { mapRowToEvent, DatabaseEventRow, syncEventStatuses, syncEventStatusesIfStale } from "./event-service";
 import { getEventLocalDateEndExclusive } from "@/lib/event-time";
 
 export class RegistrationError extends Error {
@@ -19,7 +19,6 @@ interface RegistrationRow {
   event_id: string;
   ticket_code: string;
   ticket_status: "active" | "completed" | "cancelled";
-  qr_code_mock: string | null;
   registered_at: Date;
 }
 
@@ -154,14 +153,13 @@ export async function registerUserForEvent(
     let regRecord: RegistrationRow | null = null;
     for (let attempt = 0; attempt < 5; attempt++) {
       const ticketCode = `EVT-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
-      const qrCodeMock = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${ticketCode}`;
       await client.query("SAVEPOINT insert_ticket");
       try {
         const insertRegRes = await client.query<RegistrationRow>(
-          `INSERT INTO event_registrations (user_id, event_id, ticket_code, ticket_status, qr_code_mock)
-           VALUES ($1, $2, $3, 'active', $4)
-           RETURNING id, user_id, event_id, ticket_code, ticket_status, qr_code_mock, registered_at`,
-          [userId, eventId, ticketCode, qrCodeMock]
+          `INSERT INTO event_registrations (user_id, event_id, ticket_code, ticket_status)
+           VALUES ($1, $2, $3, 'active')
+           RETURNING id, user_id, event_id, ticket_code, ticket_status, registered_at`,
+          [userId, eventId, ticketCode]
         );
         await client.query("RELEASE SAVEPOINT insert_ticket");
         regRecord = insertRegRes.rows[0];
@@ -213,7 +211,6 @@ export async function registerUserForEvent(
       eventPrice: Number(updatedEvent.price) || 0,
       registeredAt: regRecord.registered_at.toISOString().slice(0, 10),
       ticketStatus: regRecord.ticket_status,
-      qrCodeMock: regRecord.qr_code_mock || undefined,
     };
 
     return { ticket, event: updatedEvent };
@@ -230,14 +227,13 @@ export async function registerUserForEvent(
  */
 export async function getUserRegistrations(userId: string): Promise<RegisteredEvent[]> {
   if (!userId) return [];
-  await syncEventStatuses();
+  await syncEventStatusesIfStale();
 
   const sql = `
     SELECT 
       r.id AS reg_id,
       r.ticket_code,
       r.ticket_status,
-      r.qr_code_mock,
       r.registered_at,
       e.id AS event_id,
       e.title AS event_title,
@@ -257,7 +253,6 @@ export async function getUserRegistrations(userId: string): Promise<RegisteredEv
     reg_id: string;
     ticket_code: string;
     ticket_status: "active" | "completed" | "cancelled";
-    qr_code_mock: string | null;
     registered_at: Date;
     event_id: string;
     event_title: string;
@@ -295,9 +290,6 @@ export async function getUserRegistrations(userId: string): Promise<RegisteredEv
       eventPrice: Number(row.event_price) || 0,
       registeredAt: row.registered_at.toISOString().slice(0, 10),
       ticketStatus,
-      qrCodeMock:
-        row.qr_code_mock ||
-        `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${row.ticket_code}`,
     };
   });
 }
@@ -388,7 +380,6 @@ export async function getEventRegistrations(eventId: string): Promise<Array<Regi
       r.id AS reg_id,
       r.ticket_code,
       r.ticket_status,
-      r.qr_code_mock,
       r.registered_at,
       u.name AS user_name,
       u.email AS user_email,
@@ -411,7 +402,6 @@ export async function getEventRegistrations(eventId: string): Promise<Array<Regi
     reg_id: string;
     ticket_code: string;
     ticket_status: "active" | "completed" | "cancelled";
-    qr_code_mock: string | null;
     registered_at: Date;
     user_name: string;
     user_email: string;
@@ -451,9 +441,6 @@ export async function getEventRegistrations(eventId: string): Promise<Array<Regi
       eventPrice: Number(row.event_price) || 0,
       registeredAt: row.registered_at.toISOString().slice(0, 10),
       ticketStatus,
-      qrCodeMock:
-        row.qr_code_mock ||
-        `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${row.ticket_code}`,
       userName: row.user_name,
       userEmail: row.user_email,
     };

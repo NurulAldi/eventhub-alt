@@ -315,7 +315,6 @@ export async function initSchema(): Promise<void> {
         event_id VARCHAR(64) NOT NULL REFERENCES events(id) ON DELETE CASCADE,
         ticket_code VARCHAR(64) NOT NULL UNIQUE,
         ticket_status VARCHAR(32) NOT NULL DEFAULT 'active',
-        qr_code_mock TEXT,
         registered_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         CONSTRAINT uq_event_registrations_user_event UNIQUE (user_id, event_id)
       );

@@ -90,9 +90,14 @@ export default function SyaratKetentuanPage() {
 
         <section className="pt-4 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-gray-600">
           <span>Pertanyaan mengenai ketentuan layanan dapat dikirim melalui kanal resmi kami.</span>
-          <Link href="/kontak" className="text-blue-700 font-semibold hover:underline shrink-0">
-            Hubungi Pengelola →
-          </Link>
+          <div className="flex items-center gap-4 shrink-0">
+            <Link href="/kebijakan-privasi" className="text-blue-700 font-semibold hover:underline">
+              Kebijakan Privasi
+            </Link>
+            <Link href="/kontak" className="text-blue-700 font-semibold hover:underline">
+              Hubungi Pengelola →
+            </Link>
+          </div>
         </section>
       </div>
     </InfoPageShell>

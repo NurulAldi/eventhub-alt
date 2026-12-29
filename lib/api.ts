@@ -13,6 +13,8 @@ export interface EventQueryParams {
   location?: "semua" | "online" | "offline" | string;
   status?: string;
   sortBy?: "terbaru" | "populer" | "deadline-terdekat" | "harga-rendah" | string;
+  limit?: number;
+  offset?: number;
 }
 
 export interface CreateEventPayload {
@@ -100,6 +102,12 @@ export async function apiGetEvents(params: EventQueryParams = {}, signal?: Abort
   }
   if (params.sortBy) {
     url.searchParams.set("sortBy", params.sortBy);
+  }
+  if (typeof params.limit === "number" && params.limit > 0) {
+    url.searchParams.set("limit", String(params.limit));
+  }
+  if (typeof params.offset === "number" && params.offset >= 0) {
+    url.searchParams.set("offset", String(params.offset));
   }
 
   const endpoint = typeof window !== "undefined"

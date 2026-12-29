@@ -3,7 +3,8 @@ import { EmailDeliveryError, sendListingExpiryReminder } from "@/lib/email-lifec
 import { syncEventStatuses } from "@/lib/services/event-service";
 import { removeInactiveEventsFromWishlists } from "@/lib/services/wishlist-service";
 
-const EMAIL_BATCH_SIZE = 5;
+// Batch dinaikkan dari 5 ke 50 agar cron harian (1x/hari) tidak menumpuk antrean pengingat.
+const EMAIL_BATCH_SIZE = 50;
 const MAX_EMAIL_ATTEMPTS = 5;
 const LOCK_DURATION_MINUTES = 30;
 

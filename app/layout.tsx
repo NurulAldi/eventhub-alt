@@ -17,12 +17,37 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+function getMetadataBase(): URL {
+  const raw = process.env.APP_URL?.trim();
+  if (raw) {
+    try {
+      return new URL(raw);
+    } catch {
+      // Fallback ke localhost jika APP_URL tidak valid
+    }
+  }
+  return new URL("http://localhost:3000");
+}
+
 export const metadata: Metadata = {
+  metadataBase: getMetadataBase(),
   title: {
     template: "%s | EventHub Kampus",
     default: "EventHub Kampus - Platform Event & Kegiatan Kampus",
   },
-  description: "Temukan dan ikuti berbagai event, seminar, workshop, dan kompetisi kampus terbaik.",
+  description: "Temukan dan ikuti berbagai event, seminar, workshop, beasiswa, dan kompetisi kampus terbaik di Indonesia.",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName: "EventHub Kampus",
+    title: "EventHub Kampus - Platform Event & Kegiatan Kampus",
+    description: "Temukan dan ikuti berbagai event, seminar, workshop, beasiswa, dan kompetisi kampus terbaik di Indonesia.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "EventHub Kampus - Platform Event & Kegiatan Kampus",
+    description: "Temukan dan ikuti berbagai event, seminar, workshop, beasiswa, dan kompetisi kampus terbaik di Indonesia.",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

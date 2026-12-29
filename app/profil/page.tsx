@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -1019,7 +1018,7 @@ export default function ProfilePage() {
                         onClick={() => setSelectedTicket(ticket)}
                         className="flex-1 sm:flex-none px-4 py-2 bg-[#315E9E] text-white font-bold text-xs rounded-md hover:bg-[#244777] transition cursor-pointer text-center"
                       >
-                        Lihat E-Ticket QR
+                        Lihat E-Ticket
                       </button>
                     )}
                     <Link
@@ -1220,7 +1219,7 @@ export default function ProfilePage() {
         </aside>
       </div>
 
-      {/* Modal E-Ticket QR Code */}
+      {/* Modal E-Ticket */}
       {selectedTicket && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
           <div className="bg-[#FFFCF6] border border-[#E4DCCF] rounded-xl max-w-sm w-full p-6 shadow-2xl flex flex-col items-center gap-5 text-center animate-in fade-in zoom-in-95 duration-150">
@@ -1244,16 +1243,13 @@ export default function ProfilePage() {
               </span>
             </div>
 
-            {/* Mock QR Image */}
-            <div className="p-3 bg-[#FFFCF6] border border-[#E4DCCF] rounded-xl shadow-xs">
-              <div className="relative w-44 h-44">
-                <Image
-                  src={selectedTicket.qrCodeMock || "https://api.qrserver.com/v1/create-qr-code/?size=176x176&data=EVENTHUB-TIKET"}
-                  alt={`QR Code ${selectedTicket.ticketId}`}
-                  fill
-                  className="object-contain"
-                />
-              </div>
+            <div className="w-full py-4 px-3 bg-[#F7F4EE] border border-dashed border-[#CBBFA8] rounded-xl">
+              <span className="block text-[10px] font-bold uppercase tracking-widest text-[#92959C]">
+                Kode Tiket
+              </span>
+              <span className="mt-1 block font-mono text-lg font-extrabold tracking-wider text-[#29374A]">
+                #{selectedTicket.ticketId}
+              </span>
             </div>
 
             <div className="flex flex-col gap-1 w-full p-3 bg-[#F7F4EE] rounded-lg border border-[#E4DCCF] text-xs">

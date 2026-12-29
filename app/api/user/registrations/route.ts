@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, connection } from "next/server";
 import { authErrorResponse, requireUser } from "@/lib/auth";
 import { getUserRegistrations } from "@/lib/services/registration-service";
 
 export async function GET() {
+  await connection();
   try {
     const user = await requireUser();
     const tickets = await getUserRegistrations(user.id);

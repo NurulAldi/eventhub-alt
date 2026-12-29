@@ -13,6 +13,28 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = request.nextUrl;
 
+    const rawLimit = searchParams.get("limit");
+    const rawOffset = searchParams.get("offset");
+    const rawPage = searchParams.get("page");
+
+    const parsedLimit = rawLimit ? Number.parseInt(rawLimit, 10) : undefined;
+    const limit = parsedLimit && Number.isFinite(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 200)
+      : undefined;
+
+    let offset: number | undefined;
+    if (rawOffset !== null) {
+      const parsedOffset = Number.parseInt(rawOffset, 10);
+      if (Number.isFinite(parsedOffset) && parsedOffset >= 0) {
+        offset = parsedOffset;
+      }
+    } else if (rawPage !== null && limit) {
+      const parsedPage = Number.parseInt(rawPage, 10);
+      if (Number.isFinite(parsedPage) && parsedPage >= 1) {
+        offset = (parsedPage - 1) * limit;
+      }
+    }
+
     const filters: EventFilters = {
       category: searchParams.get("category") || undefined,
       search: searchParams.get("search") || undefined,
@@ -20,6 +42,8 @@ export async function GET(request: NextRequest) {
       location: (searchParams.get("location") as EventFilters["location"]) || undefined,
       status: searchParams.get("status") || undefined,
       sortBy: (searchParams.get("sortBy") as EventFilters["sortBy"]) || undefined,
+      limit,
+      offset,
     };
 
     const events = await getAllEvents(filters);
@@ -28,6 +52,8 @@ export async function GET(request: NextRequest) {
       status: 200,
       headers: {
         "Cache-Control": "no-store, max-age=0",
+        ...(limit ? { "X-Pagination-Limit": String(limit) } : {}),
+        ...(offset !== undefined ? { "X-Pagination-Offset": String(offset) } : {}),
       },
     });
   } catch (error) {
