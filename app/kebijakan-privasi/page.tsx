@@ -98,14 +98,14 @@ export default function KebijakanPrivasiPage() {
           <ul className="list-disc pl-5 space-y-1.5">
             <li>Mengakses dan memperbarui data profil Anda melalui halaman <Link href="/profil" className="text-blue-700 font-semibold hover:underline">Profil Saya</Link>.</li>
             <li>Mengatur preferensi notifikasi atau mengubah kata sandi kapan saja.</li>
-            <li>Meminta penghapusan akun serta data pribadi terkait melalui saluran kontak resmi pengelola.</li>
+            <li>Meminta penghapusan akun serta data pribadi terkait melalui halaman <Link href="/feedback" className="text-blue-700 font-semibold hover:underline">Feedback &amp; Saran</Link>.</li>
           </ul>
         </section>
 
         <section className="pt-4 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-gray-600">
-          <span>Pertanyaan atau permintaan terkait privasi data dapat disampaikan ke tim kami.</span>
-          <Link href="/kontak" className="text-blue-700 font-semibold hover:underline shrink-0">
-            Hubungi Pengelola &rarr;
+          <span>Punya masukan atau permintaan terkait privasi data? Sampaikan melalui halaman feedback kami.</span>
+          <Link href="/feedback" className="text-blue-700 font-semibold hover:underline shrink-0">
+            Kirim Feedback &rarr;
           </Link>
         </section>
       </div>

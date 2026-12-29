@@ -377,6 +377,20 @@ export async function initSchema(): Promise<void> {
     `);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_notifications_user_role ON user_notifications(user_id, role);`);
 
+    // 7. Tabel site_feedback (Masukan & Saran Pengguna)
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS site_feedback (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+        name VARCHAR(120) NOT NULL DEFAULT 'Anonim',
+        category VARCHAR(48) NOT NULL DEFAULT 'saran',
+        rating INTEGER CHECK (rating IS NULL OR (rating >= 1 AND rating <= 5)),
+        message TEXT NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_site_feedback_created_at ON site_feedback(created_at DESC);`);
+
     await client.query("COMMIT;");
   } catch (error) {
     await client.query("ROLLBACK;");

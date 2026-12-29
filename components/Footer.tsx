@@ -62,7 +62,7 @@ export default function Footer() {
               <Link href="/tentang-kami" className="hover:text-white transition">Tentang Kami</Link>
               <Link href="/syarat-ketentuan" className="hover:text-white transition">Syarat &amp; Ketentuan</Link>
               <Link href="/kebijakan-privasi" className="hover:text-white transition">Kebijakan Privasi</Link>
-              <Link href="/kontak" className="hover:text-white transition">Kontak Kami</Link>
+              <Link href="/feedback" className="hover:text-white transition">Feedback &amp; Saran</Link>
               <Link href="/profil" className="hover:text-white transition">Profil Saya</Link>
             </div>
           </div>
@@ -77,7 +77,7 @@ export default function Footer() {
             <span>•</span>
             <Link href="/kebijakan-privasi" className="hover:text-gray-300 transition">Kebijakan Privasi</Link>
             <span>•</span>
-            <Link href="/kontak" className="hover:text-gray-300 transition">Kontak Kami</Link>
+            <Link href="/feedback" className="hover:text-gray-300 transition">Feedback &amp; Saran</Link>
           </div>
         </div>
       </div>

@@ -5,7 +5,7 @@ export type InfoPageSlug =
   | "tentang-kami"
   | "syarat-ketentuan"
   | "kebijakan-privasi"
-  | "kontak";
+  | "feedback";
 
 interface InfoNavItem {
   slug: InfoPageSlug;
@@ -34,10 +34,10 @@ const INFO_NAV_ITEMS: InfoNavItem[] = [
     shortDesc: "Perlindungan & pengelolaan data pribadi",
   },
   {
-    slug: "kontak",
-    href: "/kontak",
-    label: "Kontak Kami",
-    shortDesc: "Email, WhatsApp & domisili pengelola",
+    slug: "feedback",
+    href: "/feedback",
+    label: "Feedback & Saran",
+    shortDesc: "Kirim saran & masukan untuk website",
   },
 ];
 

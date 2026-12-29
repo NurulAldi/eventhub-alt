@@ -106,10 +106,10 @@ export default function TentangKamiPage() {
         <section className="rounded-xl bg-blue-50 border border-blue-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-sm font-bold text-blue-950">
-              Punya pertanyaan atau ingin bekerja sama?
+              Punya saran untuk EventHub Kampus?
             </h2>
             <p className="text-xs sm:text-sm text-blue-800 mt-1">
-              Baca ketentuan layanan kami atau hubungi tim pengelola EventHub Kampus secara langsung.
+              Baca ketentuan layanan kami atau sampaikan masukan Anda melalui halaman Feedback &amp; Saran.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
@@ -120,10 +120,10 @@ export default function TentangKamiPage() {
               Syarat &amp; Ketentuan
             </Link>
             <Link
-              href="/kontak"
+              href="/feedback"
               className="px-4 py-2 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 transition-colors"
             >
-              Kontak Kami
+              Feedback &amp; Saran
             </Link>
           </div>
         </section>

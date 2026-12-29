@@ -10,6 +10,7 @@ import { up as removeMonetization } from "@/lib/migrations/014_remove_monetizati
 import { up as addPasswordResetAndSessionVersion } from "@/lib/migrations/015_password_reset_and_session_version";
 import { up as removeQrCode } from "@/lib/migrations/016_remove_qr_code";
 import { up as removeEventPrice } from "@/lib/migrations/017_remove_event_price";
+import { up as addFeedback } from "@/lib/migrations/018_add_feedback";
 
 const MIGRATIONS = [
   { version: "001_event_schedule_and_archive", up: addEventScheduleAndArchive },
@@ -23,6 +24,7 @@ const MIGRATIONS = [
   { version: "015_password_reset_and_session_version", up: addPasswordResetAndSessionVersion },
   { version: "016_remove_qr_code", up: removeQrCode },
   { version: "017_remove_event_price", up: removeEventPrice },
+  { version: "018_add_feedback", up: addFeedback },
 ];
 
 const MIGRATION_LOCK_ID = 74_351_910_271;

@@ -24,7 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${origin}/tentang-kami`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${origin}/syarat-ketentuan`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
     { url: `${origin}/kebijakan-privasi`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
-    { url: `${origin}/kontak`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${origin}/feedback`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
   ];
 
   try {

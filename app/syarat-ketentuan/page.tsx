@@ -89,13 +89,13 @@ export default function SyaratKetentuanPage() {
         </section>
 
         <section className="pt-4 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs sm:text-sm text-gray-600">
-          <span>Pertanyaan mengenai ketentuan layanan dapat dikirim melalui kanal resmi kami.</span>
+          <span>Punya saran atau masukan mengenai layanan kami? Sampaikan melalui halaman feedback.</span>
           <div className="flex items-center gap-4 shrink-0">
             <Link href="/kebijakan-privasi" className="text-blue-700 font-semibold hover:underline">
               Kebijakan Privasi
             </Link>
-            <Link href="/kontak" className="text-blue-700 font-semibold hover:underline">
-              Hubungi Pengelola →
+            <Link href="/feedback" className="text-blue-700 font-semibold hover:underline">
+              Feedback &amp; Saran →
             </Link>
           </div>
         </section>
