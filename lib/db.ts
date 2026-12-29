@@ -258,7 +258,6 @@ export async function initSchema(): Promise<void> {
         event_mode VARCHAR(16) NOT NULL DEFAULT 'offline',
         category VARCHAR(64) NOT NULL,
         image TEXT NOT NULL,
-        price INTEGER NOT NULL DEFAULT 0 CHECK (price >= 0),
         organizer VARCHAR(255) NOT NULL,
         quota INTEGER NOT NULL DEFAULT 100 CHECK (quota >= 0),
         registered_count INTEGER NOT NULL DEFAULT 0 CHECK (registered_count >= 0),

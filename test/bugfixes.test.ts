@@ -25,7 +25,6 @@ test("validateEventInput rejects invalid calendar dates like 2026-02-31", () => 
     longitude: 106.8,
     eventMode: "offline",
     organizer: "BEM",
-    price: 0,
     quota: 100,
     durationDays: 1,
     timeZone: "Asia/Jakarta",
@@ -34,24 +33,23 @@ test("validateEventInput rejects invalid calendar dates like 2026-02-31", () => 
   assert.ok(result.errors.some((e) => e.includes("Deadline pendaftaran")));
 });
 
-test("validateEventInput rejects decimal and overflow price/quota", () => {
+test("validateEventInput rejects decimal and overflow quota", () => {
   const decimalResult = validateEventInput(
-    { price: 15000.5, quota: 50.5 },
+    { quota: 50.5 },
     true
   );
   assert.equal(decimalResult.valid, false);
-  assert.equal(decimalResult.errors.length, 2);
+  assert.equal(decimalResult.errors.length, 1);
 
   const overflowResult = validateEventInput(
-    { price: 2147483648, quota: 2147483648 },
+    { quota: 2147483648 },
     true
   );
   assert.equal(overflowResult.valid, false);
-  assert.equal(overflowResult.errors.length, 2);
+  assert.equal(overflowResult.errors.length, 1);
 
-  assert.equal(createEventSchema.safeParse({ price: 15000.5 }).success, false);
   assert.equal(updateEventSchema.safeParse({ quota: 50.5 }).success, false);
-  assert.equal(updateEventSchema.safeParse({ price: 2147483648 }).success, false);
+  assert.equal(updateEventSchema.safeParse({ quota: 2147483648 }).success, false);
 });
 
 test("validateEventInput allows multi-day overnight events and empty optional strings", () => {
@@ -70,7 +68,6 @@ test("validateEventInput allows multi-day overnight events and empty optional st
     longitude: 106.8,
     eventMode: "offline",
     organizer: "HMIF",
-    price: 0,
     quota: 100,
   });
   assert.equal(result.valid, true, result.errors.join("; "));

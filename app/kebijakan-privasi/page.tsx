@@ -37,7 +37,7 @@ export default function KebijakanPrivasiPage() {
               profil (opsional), serta kata sandi yang disimpan dalam bentuk terenkripsi (hash).
             </li>
             <li>
-              <strong>Data Aktivitas Event:</strong> riwayat pendaftaran event, kode tiket, daftar
+              <strong>Data Aktivitas Event:</strong> riwayat pendaftaran event, daftar
               simpan (wishlist), preferensi notifikasi, dan data pengajuan event bagi penyelenggara.
             </li>
             <li>
@@ -52,7 +52,7 @@ export default function KebijakanPrivasiPage() {
           <h2 className="text-lg font-bold text-gray-900">3. Tujuan Penggunaan Data</h2>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>Memverifikasi kepemilikan email, mengelola akun, dan memulihkan kata sandi.</li>
-            <li>Memproses pendaftaran event, menerbitkan kode tiket, dan menampilkan daftar peserta kepada penyelenggara event terkait.</li>
+            <li>Memproses pendaftaran event dan menampilkan daftar peserta kepada penyelenggara event terkait.</li>
             <li>Meninjau serta memoderasi pengajuan publikasi kegiatan kampus.</li>
             <li>Mengirimkan notifikasi pengingat jadwal dan pembaruan status pengajuan event.</li>
             <li>Menjaga keamanan platform dari akses tidak sah, spam, maupun penyalahgunaan.</li>

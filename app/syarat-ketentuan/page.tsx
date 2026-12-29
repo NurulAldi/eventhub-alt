@@ -72,9 +72,9 @@ export default function SyaratKetentuanPage() {
           <h2 className="text-lg font-bold text-gray-900">4. Kewajiban &amp; Kebenaran Data Penyelenggara</h2>
           <p>
             Penyelenggara wajib mencantumkan informasi yang akurat, jujur, dan dapat dipertanggungjawabkan,
-            termasuk nama kegiatan, jadwal, lokasi atau tautan pelaksanaan, biaya pendaftaran (jika ada),
-            serta kontak narahubung (PIC) yang aktif. Seluruh pelaksanaan teknis, perizinan acara, dan
-            transaksi pendaftaran peserta di luar sistem EventHub menjadi tanggung jawab penuh penyelenggara.
+            termasuk nama kegiatan, jadwal, lokasi atau tautan pelaksanaan,
+            serta kontak narahubung (PIC) yang aktif. Seluruh pelaksanaan teknis dan perizinan acara
+            menjadi tanggung jawab penuh penyelenggara.
           </p>
         </section>
 

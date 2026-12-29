@@ -18,10 +18,9 @@ import {
 export interface EventFilters {
   category?: string;
   search?: string;
-  price?: "semua" | "gratis" | "berbayar" | string;
   location?: "semua" | "online" | "offline" | string;
   status?: string;
-  sortBy?: "terbaru" | "populer" | "deadline-terdekat" | "harga-rendah" | string;
+  sortBy?: "terbaru" | "populer" | "deadline-terdekat" | string;
   limit?: number;
   offset?: number;
 }
@@ -49,7 +48,6 @@ export interface CreateEventDTO {
   eventMode?: "online" | "offline" | "hybrid";
   category: EventCategory | string;
   image?: string;
-  price?: number;
   organizer: string;
   createdBy?: string;
   quota?: number;
@@ -89,7 +87,6 @@ export interface DatabaseEventRow {
   event_mode?: "online" | "offline" | "hybrid" | null;
   category: string;
   image: string;
-  price: number;
   organizer: string;
   created_by?: string | null;
   quota: number;
@@ -177,7 +174,6 @@ export function mapRowToEvent(row: DatabaseEventRow): Event {
     eventMode: row.event_mode || undefined,
     category: row.category as EventCategory,
     image: row.image,
-    price: Number(row.price) || 0,
     organizer: row.organizer,
     createdBy: row.created_by || undefined,
     quota: row.quota !== null && row.quota !== undefined ? Number(row.quota) : undefined,
@@ -308,13 +304,6 @@ export function validateEventInput(
   }
 
   const MAX_PG_INT4 = 2_147_483_647;
-  if (
-    data.price !== undefined &&
-    (typeof data.price !== "number" || !Number.isInteger(data.price) || data.price < 0 || data.price > MAX_PG_INT4)
-  ) {
-    errors.push("Harga event harus berupa bilangan bulat positif atau 0 (gratis).");
-  }
-
   const minQuota = isInformation ? 0 : 1;
   if (
     data.quota !== undefined &&
@@ -492,13 +481,6 @@ export async function getAllEvents(filters: EventFilters = {}): Promise<Event[]>
     paramIndex++;
   }
 
-  // Filter Harga
-  if (filters.price === "gratis") {
-    conditions.push(`event_type = 'event' AND price = 0`);
-  } else if (filters.price === "berbayar") {
-    conditions.push(`event_type = 'event' AND price > 0`);
-  }
-
   // Filter Lokasi (online vs offline)
   if (filters.location === "online") {
     conditions.push(`event_type = 'event' AND event_mode = 'online'`);
@@ -554,8 +536,6 @@ export async function getAllEvents(filters: EventFilters = {}): Promise<Event[]>
       END ASC NULLS LAST,
       date ASC,
       created_at DESC`;
-  } else if (filters.sortBy === "harga-rendah") {
-    orderClause = `ORDER BY CASE WHEN event_type = 'information' THEN 1 ELSE 0 END ASC, ${openStatusFirst}, price ASC, date DESC`;
   } else if (filters.sortBy === "terbaru") {
     orderClause = `ORDER BY ${openStatusFirst}, COALESCE(activated_at, updated_at, created_at) DESC NULLS LAST, date DESC`;
   }
@@ -652,7 +632,6 @@ export async function createEvent(data: CreateEventDTO, createdBy?: string): Pro
         latitude: undefined,
         longitude: undefined,
         eventMode: "offline" as const,
-        price: 0,
         quota: 0,
         registeredCount: 0,
         registrationDeadline: undefined,
@@ -678,15 +657,15 @@ export async function createEvent(data: CreateEventDTO, createdBy?: string): Pro
       id, title, description, description_blocks, date, duration_days, time, time_zone,
       event_starts_at, event_ends_at, location,
       latitude, longitude, event_mode,
-      category, image, price, organizer, quota, event_type,
+      category, image, organizer, quota, event_type,
       registered_count, status, requirements, contact_pic, is_popular,
       organizer_type, institution, organizer_contact, registration_deadline, registration_url,
       purpose, target_participants, speakers, facilities, rejection_reason, created_by
     ) VALUES (
       $1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11,
-      $12, $13, $14, $15, $16, $17, $18, $19,
-      $20, $21, $22, $23::jsonb, $24,
-      $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36
+      $12, $13, $14, $15, $16, $17, $18,
+      $19, $20, $21, $22::jsonb, $23,
+      $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35
     )
     RETURNING *;
   `;
@@ -717,7 +696,6 @@ export async function createEvent(data: CreateEventDTO, createdBy?: string): Pro
     eventData.eventMode || "offline",
     data.category.trim(),
     data.image ? data.image.trim() : defaultImage,
-    Number(eventData.price) || 0,
     data.organizer.trim(),
     eventData.quota !== undefined ? Number(eventData.quota) : 100,
     eventData.eventType || "event",
@@ -790,7 +768,6 @@ export async function updateEvent(
         time: "",
         location: "Informasi umum",
         eventMode: "offline" as const,
-        price: 0,
         quota: 0,
         registrationDeadline: "",
         registrationUrl: "",
@@ -920,11 +897,6 @@ export async function updateEvent(
   if (eventData.image !== undefined) {
     updates.push(`image = $${paramIndex++}`);
     params.push(eventData.image.trim());
-  }
-
-  if (eventData.price !== undefined) {
-    updates.push(`price = $${paramIndex++}`);
-    params.push(Number(eventData.price));
   }
 
   if (eventData.organizer !== undefined) {

@@ -47,7 +47,6 @@ export interface Event {
   category: EventCategory | string;
   image: string;
   descriptionBlocks?: DescriptionBlock[];
-  price: number; // 0 for free events
   organizer: string;
   createdBy?: string;
   quota?: number;
@@ -77,7 +76,6 @@ export interface RegisteredEvent {
   date: string;
   time: string;
   location: string;
-  eventPrice: number;
   registeredAt: string;
   ticketStatus: "active" | "completed" | "cancelled";
 }

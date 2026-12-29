@@ -41,7 +41,6 @@ export default function ProfilePage() {
 
   // State Tabs
   const [activeTab, setActiveTab] = useState<"registered" | "saved">("saved");
-  const [selectedTicket, setSelectedTicket] = useState<RegisteredEvent | null>(null);
   const [savedEvents, setSavedEvents] = useState<Event[]>([]);
   const [submittedEvents, setSubmittedEvents] = useState<Event[]>([]);
   const [deleteEventTarget, setDeleteEventTarget] = useState<Event | null>(null);
@@ -960,7 +959,7 @@ export default function ProfilePage() {
             </button>
           </div>
 
-          {/* Tab 1: Event Diikuti (E-Tickets) */}
+          {/* Tab 1: Event Diikuti */}
           {activeTab === "registered" && (
             <div className="p-6 flex flex-col gap-4">
               {registeredEvents.length === 0 ? (
@@ -982,7 +981,6 @@ export default function ProfilePage() {
                   const eventStatus = registeredEventStatuses[ticket.eventId];
                   const isCancelled = eventStatus === "cancelled";
                   const isCompleted = eventStatus === "completed";
-                  const isClosed = isCancelled || isCompleted;
                   return (
                 <div
                   key={ticket.ticketId}
@@ -1020,15 +1018,6 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="flex sm:flex-col gap-2 w-full sm:w-auto shrink-0">
-                    {!isClosed && (
-                      <button
-                        type="button"
-                        onClick={() => setSelectedTicket(ticket)}
-                        className="flex-1 sm:flex-none px-4 py-2 bg-[#315E9E] text-white font-bold text-xs rounded-md hover:bg-[#244777] transition cursor-pointer text-center"
-                      >
-                        Lihat E-Ticket
-                      </button>
-                    )}
                     <Link
                       href={`/event/${ticket.eventId}`}
                       className="flex-1 sm:flex-none px-4 py-2 border border-[#E4DCCF] bg-[#FFFCF6] text-[#29374A] font-semibold text-xs rounded-md hover:bg-[#F7F4EE] transition text-center"
@@ -1079,13 +1068,9 @@ export default function ProfilePage() {
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#F0E9DC] text-[#29374A] border border-[#E4DCCF]">
                         {evt.category}
                       </span>
-                      {evt.eventType === "information" ? (
+                      {evt.eventType === "information" && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-700">
                           Informasi
-                        </span>
-                      ) : (
-                        <span className="text-xs font-bold text-emerald-700">
-                          {evt.price === 0 ? "Gratis" : `Rp ${evt.price.toLocaleString("id-ID")}`}
                         </span>
                       )}
                     </div>
@@ -1226,67 +1211,6 @@ export default function ProfilePage() {
           </div>
         </aside>
       </div>
-
-      {/* Modal E-Ticket */}
-      {selectedTicket && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-[#FFFCF6] border border-[#E4DCCF] rounded-xl max-w-sm w-full p-6 shadow-2xl flex flex-col items-center gap-5 text-center animate-in fade-in zoom-in-95 duration-150">
-            <div className="flex items-center justify-between w-full border-b border-[#E4DCCF] pb-3">
-              <span className="text-xs font-bold text-[#92959C] uppercase">E-TICKET RESMI</span>
-              <button
-                type="button"
-                onClick={() => setSelectedTicket(null)}
-                className="text-[#92959C] hover:text-[#6F7580] cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <h3 className="text-base font-bold text-[#29374A]">
-                {selectedTicket.eventTitle}
-              </h3>
-              <span className="text-xs text-[#6F7580]">
-                {selectedTicket.date} &bull; {selectedTicket.time}
-              </span>
-            </div>
-
-            <div className="w-full py-4 px-3 bg-[#F7F4EE] border border-dashed border-[#CBBFA8] rounded-xl">
-              <span className="block text-[10px] font-bold uppercase tracking-widest text-[#92959C]">
-                Kode Tiket
-              </span>
-              <span className="mt-1 block font-mono text-lg font-extrabold tracking-wider text-[#29374A]">
-                #{selectedTicket.ticketId}
-              </span>
-            </div>
-
-            <div className="flex flex-col gap-1 w-full p-3 bg-[#F7F4EE] rounded-lg border border-[#E4DCCF] text-xs">
-              <div className="flex justify-between">
-                <span className="text-[#6F7580]">Nomor Tiket:</span>
-                <span className="font-mono font-bold text-[#29374A]">#{selectedTicket.ticketId}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#6F7580]">Peserta:</span>
-                <span className="font-semibold text-[#29374A]">{authUser.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#6F7580]">Lokasi:</span>
-                <span className="text-[#29374A] truncate max-w-[170px]">{selectedTicket.location}</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                window.print();
-              }}
-              className="w-full py-2.5 bg-[#315E9E] text-white font-bold text-xs rounded-md hover:bg-[#244777] transition cursor-pointer print:hidden"
-            >
-              Unduh / Cetak Tiket (PDF)
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Modal Edit Profil Pengguna */}
       {isEditModalOpen && (

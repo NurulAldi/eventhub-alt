@@ -205,7 +205,6 @@ const createInitialForm = (organizer = "") => ({
   latitude: null as number | null,
   longitude: null as number | null,
   quota: "100",
-  price: "0",
   facilities: [] as string[],
   requirements: [] as string[],
   contactPic: "",
@@ -356,7 +355,6 @@ function EventSubmissionContent() {
         latitude: event.latitude ?? null,
         longitude: event.longitude ?? null,
         quota: String(event.quota ?? 100),
-        price: String(event.price ?? 0),
         facilities: parseList(event.facilities),
         requirements: event.requirements || [],
         contactPic: event.contactPic || "",
@@ -421,7 +419,6 @@ function EventSubmissionContent() {
         ["endTime", "Waktu selesai wajib diisi."],
         ["registrationDeadline", "Deadline pendaftaran wajib diisi."],
         ["quota", "Kapasitas peserta wajib diisi."],
-        ["price", "Biaya pendaftaran wajib diisi."],
         ["contactPic", "Kontak panitia wajib diisi."]
       );
       if (form.eventMode !== "online") {
@@ -459,9 +456,6 @@ function EventSubmissionContent() {
     if (form.eventType === "event") {
       if (form.quota.trim() && (!Number.isInteger(Number(form.quota)) || Number(form.quota) < 1)) {
         nextFieldErrors.quota = "Kuota peserta minimal 1.";
-      }
-      if (form.price.trim() && (!Number.isInteger(Number(form.price)) || Number(form.price) < 0)) {
-        nextFieldErrors.price = "Harga tiket harus berupa bilangan bulat non-negatif.";
       }
       if (form.eventLink.trim() && !isHttpUrl(form.eventLink.trim())) {
         nextFieldErrors.eventLink = "Tautan event harus diawali http:// atau https://.";
@@ -585,7 +579,6 @@ function EventSubmissionContent() {
         longitude: isInformation || form.eventMode === "online" ? undefined : form.longitude ?? undefined,
         eventMode: isInformation ? "offline" : form.eventMode,
         category: form.category,
-        price: isInformation ? 0 : Number(form.price),
         organizer: form.organizer,
         quota: isInformation ? 0 : Number(form.quota),
         organizerType: form.organizerType,
@@ -1001,18 +994,11 @@ function EventSubmissionContent() {
             </>
             )}
             {form.eventType === "event" && (
-              <>
-                <label className="flex flex-col gap-1">
-                  {requiredLabel("Kapasitas peserta")}
-                  <input required type="number" min="1" value={form.quota} onChange={(e) => update("quota", e.target.value)} className={getFieldClass("quota")} />
-                  {fieldErrors.quota && <p className="text-xs text-red-600 font-medium">{fieldErrors.quota}</p>}
-                </label>
-                <label className="flex flex-col gap-1">
-                  {requiredLabel("Biaya pendaftaran")}
-                  <input required type="number" min="0" value={form.price} onChange={(e) => update("price", e.target.value)} className={getFieldClass("price")} />
-                  {fieldErrors.price && <p className="text-xs text-red-600 font-medium">{fieldErrors.price}</p>}
-                </label>
-              </>
+              <label className="flex flex-col gap-1">
+                {requiredLabel("Kapasitas peserta")}
+                <input required type="number" min="1" value={form.quota} onChange={(e) => update("quota", e.target.value)} className={getFieldClass("quota")} />
+                {fieldErrors.quota && <p className="text-xs text-red-600 font-medium">{fieldErrors.quota}</p>}
+              </label>
             )}
             {form.eventType === "event" && (["facilities", "requirements"] as const).map((field) => (
               <div key={field} className="sm:col-span-2 flex flex-col gap-2">

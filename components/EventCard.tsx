@@ -8,7 +8,6 @@ import { getEventLifecycleStatus } from "@/lib/event-lifecycle";
 
 interface EventCardProps {
   event: Event;
-  showPrice?: boolean;
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -20,7 +19,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   Technopreneurship: "bg-cyan-100 text-cyan-700",
 };
 
-export default function EventCard({ event, showPrice = true }: EventCardProps) {
+export default function EventCard({ event }: EventCardProps) {
   const lifecycle = getEventLifecycleStatus(event);
   const isInformation = event.eventType === "information";
   const isClosed = !isInformation && lifecycle.isClosed;
@@ -28,10 +27,6 @@ export default function EventCard({ event, showPrice = true }: EventCardProps) {
 
   const popularityLabel = isInformation ? "" : getPopularityLabel(event);
   const categoryColorClass = CATEGORY_COLORS[event.category] ?? "bg-gray-100 text-gray-700";
-
-  const priceDisplay = event.price === 0
-    ? "Gratis"
-    : `Rp ${event.price.toLocaleString("id-ID")}`;
 
   const formattedDate = new Date(`${event.date}T00:00:00Z`).toLocaleDateString("id-ID", {
     day: "numeric",
@@ -89,7 +84,7 @@ export default function EventCard({ event, showPrice = true }: EventCardProps) {
 
         {/* Content */}
         <div className="p-3.5 flex-1 flex flex-col gap-2">
-          {/* Category + Price */}
+          {/* Category */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${categoryColorClass}`}>
@@ -101,11 +96,6 @@ export default function EventCard({ event, showPrice = true }: EventCardProps) {
                 </span>
               )}
             </div>
-            {showPrice && event.eventType !== "information" && (
-              <span className={`text-[11px] font-bold ${event.price === 0 ? "text-green-600" : "text-gray-700"}`}>
-                {priceDisplay}
-              </span>
-            )}
           </div>
 
           {/* Title */}

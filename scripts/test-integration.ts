@@ -170,7 +170,6 @@ async function runTests() {
         longitude: 100.353183,
         category: "Seminar",
         organizer: "Panitia Uji AI",
-        price: 0,
         quota: 100,
         status: "active",
       });
@@ -187,7 +186,6 @@ async function runTests() {
         longitude: 100.354183,
         category: "Workshop",
         organizer: "Panitia Uji Web",
-        price: 50000,
         quota: 50,
         status: "active",
       });
@@ -205,7 +203,6 @@ async function runTests() {
         longitude: 100.355183,
         category: "Lomba",
         organizer: "Juri Lomba",
-        price: 0,
         quota: 1,
         status: "active",
       });
@@ -236,18 +233,6 @@ async function runTests() {
       assert(
         searchEvents.some((e) => e.id === testEvt1Id),
         "Pencarian kata kunci 'Seminar AI' menemukan record di server"
-      );
-
-      const freeEvents = await getAllEvents({ price: "gratis" });
-      assert(
-        freeEvents.every((e) => e.price === 0),
-        "Filter harga 'gratis' hanya mengembalikan event berharga 0"
-      );
-
-      const paidEvents = await getAllEvents({ price: "berbayar" });
-      assert(
-        paidEvents.every((e) => e.price > 0),
-        "Filter harga 'berbayar' hanya mengembalikan event berharga > 0"
       );
 
       const privateEvent = await createEvent({
@@ -336,8 +321,7 @@ async function runTests() {
           afterSecondUpdate.status === "active" &&
           afterSecondUpdate.facilities?.join(",") === "E-sertifikat,Makan siang" &&
           afterSecondUpdate.targetParticipants === "Mahasiswa umum" &&
-          afterSecondUpdate.organizerType === "Komunitas" &&
-          afterSecondUpdate.price === 0,
+          afterSecondUpdate.organizerType === "Komunitas",
         "Update kedua tidak mengembalikan status/relasi/facilities/target/penyelenggara ke default",
         JSON.stringify(afterSecondUpdate)
       );
@@ -382,7 +366,6 @@ async function runTests() {
         eventMode: "hybrid",
         category: "Workshop",
         organizer: "Panitia Uji Persetujuan",
-        price: 25000,
         quota: 40,
         requirements: ["Mahasiswa aktif", "Membawa laptop"],
         status: "pending_review",
@@ -394,21 +377,20 @@ async function runTests() {
           approved.status === "active" &&
           approved.durationDays === 3 &&
           approved.eventMode === "hybrid" &&
-          approved.price === 25000 &&
           approved.quota === 40 &&
           approved.requirements?.length === 2 &&
           approved.descriptionBlocks?.length === 1 &&
           approved.time === "09:00 - 12:00 WIB",
-        "Menyetujui event tidak mengubah durasi/mode/harga/kuota/syarat/deskripsi ke default",
+        "Menyetujui event tidak mengubah durasi/mode/kuota/syarat/deskripsi ke default",
         JSON.stringify(approved)
       );
 
       // Field yang benar-benar dikirim tetap diperbarui.
-      const updatedPrice = updateEventSchema.parse({ price: 30000 });
+      const updatedQuota = updateEventSchema.parse({ quota: 60 });
       assert(
-        Object.keys(updatedPrice).length === 1 && updatedPrice.price === 30000,
-        "Schema update tetap meneruskan field yang dikirim (price)",
-        JSON.stringify(updatedPrice)
+        Object.keys(updatedQuota).length === 1 && updatedQuota.quota === 60,
+        "Schema update tetap meneruskan field yang dikirim (quota)",
+        JSON.stringify(updatedQuota)
       );
 
       await deleteEvent(approvalEvent.id);
@@ -435,8 +417,7 @@ async function runTests() {
           approvedInformation.status === "active" &&
           approvedInformation.title === information.title &&
           approvedInformation.description === information.description &&
-          approvedInformation.location === information.location &&
-          approvedInformation.price === information.price,
+          approvedInformation.location === information.location,
         "Perubahan status informasi tersimpan tanpa mengubah isi informasinya",
         JSON.stringify(approvedInformation)
       );
@@ -648,7 +629,6 @@ async function runTests() {
         category: "Seminar",
         organizer: "Panitia dengan nama berbeda",
         createdBy: testUserId,
-        price: 0,
         quota: 50,
         status: "active",
       }, testUserId);

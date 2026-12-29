@@ -9,10 +9,9 @@ import type { EventTimeZone } from "@/types";
 export interface EventQueryParams {
   category?: string;
   search?: string;
-  price?: "semua" | "gratis" | "berbayar" | string;
   location?: "semua" | "online" | "offline" | string;
   status?: string;
-  sortBy?: "terbaru" | "populer" | "deadline-terdekat" | "harga-rendah" | string;
+  sortBy?: "terbaru" | "populer" | "deadline-terdekat" | string;
   limit?: number;
   offset?: number;
 }
@@ -33,7 +32,6 @@ export interface CreateEventPayload {
   category: EventCategory | string;
   image?: string;
   descriptionBlocks?: DescriptionBlock[];
-  price?: number;
   organizer: string;
   quota?: number;
   registeredCount?: number;
@@ -90,9 +88,6 @@ export async function apiGetEvents(params: EventQueryParams = {}, signal?: Abort
   }
   if (params.search && params.search.trim()) {
     url.searchParams.set("search", params.search.trim());
-  }
-  if (params.price && params.price !== "semua") {
-    url.searchParams.set("price", params.price);
   }
   if (params.location && params.location !== "semua") {
     url.searchParams.set("location", params.location);

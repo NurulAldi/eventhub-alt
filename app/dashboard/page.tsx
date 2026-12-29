@@ -363,7 +363,7 @@ export default function AdminDashboardPage() {
           <div className="text-3xl font-extrabold card-heading-sand">
             {isLoading ? "..." : totalRegistrations.toLocaleString("id-ID")}
           </div>
-          <span className="text-[11px] card-text-sand font-medium">Tiket terakumulasi</span>
+          <span className="text-[11px] card-text-sand font-medium">Pendaftar terakumulasi</span>
         </div>
 
         <div className="p-5 card-coral border rounded-lg shadow-sm flex flex-col gap-3 hover:shadow-md transition-shadow">
@@ -631,12 +631,6 @@ export default function AdminDashboardPage() {
                     <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-semibold border ${statusColors[viewDetailEvent.status || "pending_review"]}`}>
                       {statusLabels[viewDetailEvent.status || "pending_review"]}
                     </span>
-                  </p>
-                </div>
-                <div hidden={viewDetailEvent.eventType === "information"} className="space-y-1">
-                  <label className="font-bold text-[#29374A]">Biaya</label>
-                  <p className="text-[#6F7580] bg-[#F7F4EE] p-3 rounded-md border border-[#E4DCCF]">
-                    {viewDetailEvent.price === 0 ? "Gratis" : `Rp ${viewDetailEvent.price.toLocaleString("id-ID")}`}
                   </p>
                 </div>
                 <div hidden={viewDetailEvent.eventType === "information"} className="space-y-1">

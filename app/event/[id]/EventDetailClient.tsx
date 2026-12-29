@@ -115,11 +115,8 @@ function EventDetailContent({ params }: Props) {
   const [isSaved, setIsSaved] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [registrationSuccess, setRegistrationSuccess] = useState(false);
-  const [ticketCode, setTicketCode] = useState("");
   const [isRegistered, setIsRegistered] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
-  const [registeredTicket, setRegisteredTicket] = useState<RegisteredEvent | null>(null);
-  const [showTicketModal, setShowTicketModal] = useState(false);
   const [showAllRegistrationsModal, setShowAllRegistrationsModal] = useState(false);
 
   useEffect(() => {
@@ -132,7 +129,6 @@ function EventDetailContent({ params }: Props) {
       setEvent(null);
       setRelatedEvents([]);
       setIsRegistered(false);
-      setRegisteredTicket(null);
       setIsSaved(false);
       setActiveTab("deskripsi");
       setRegistrations([]);
@@ -140,7 +136,6 @@ function EventDetailContent({ params }: Props) {
       setWishlistError(null);
       setShowModal(false);
       setRegistrationSuccess(false);
-      setShowTicketModal(false);
       setShowAllRegistrationsModal(false);
 
       try {
@@ -149,9 +144,7 @@ function EventDetailContent({ params }: Props) {
         setEvent(fetchedEvent);
         if (fetchedEvent.eventType === "information") {
           setIsRegistered(false);
-          setRegisteredTicket(null);
           setShowModal(false);
-          setShowTicketModal(false);
           setShowAllRegistrationsModal(false);
         }
 
@@ -205,7 +198,6 @@ function EventDetailContent({ params }: Props) {
         if (!isMounted) return;
         setIsSaved(false);
         setIsRegistered(false);
-        setRegisteredTicket(null);
         return;
       }
       const eventId = event.id;
@@ -223,14 +215,12 @@ function EventDetailContent({ params }: Props) {
 
       if (eventType === "information") {
         setIsRegistered(false);
-        setRegisteredTicket(null);
         return;
       }
 
       const userTickets = getRegisteredTickets(userId);
       const found = userTickets.find((ticket) => ticket.eventId === eventId);
       setIsRegistered(Boolean(found));
-      setRegisteredTicket(found || null);
 
       try {
         const serverTickets = await apiGetUserRegistrations();
@@ -238,9 +228,8 @@ function EventDetailContent({ params }: Props) {
         saveRegisteredTickets(userId, serverTickets, { notify: false });
         const sFound = serverTickets.find((t) => t.eventId === eventId);
         setIsRegistered(Boolean(sFound));
-        setRegisteredTicket(sFound || null);
       } catch {
-        // Abaikan jika gagal memuat tiket dari server; state lokal tetap dipakai.
+        // Abaikan jika gagal memuat data pendaftaran dari server; state lokal tetap dipakai.
       }
     }
 
@@ -261,7 +250,6 @@ function EventDetailContent({ params }: Props) {
     if (!event || !user) return;
     return subscribeToTickets(() => {
       setIsRegistered(isEventRegistered(user.id, event.id));
-      setRegisteredTicket(getRegisteredTickets(user.id).find((ticket) => ticket.eventId === event.id) || null);
     });
   }, [event, user]);
 
@@ -396,9 +384,7 @@ function EventDetailContent({ params }: Props) {
     });
   })();
 
-  const priceDisplay = event.price === 0
-    ? "Gratis"
-    : `Rp ${event.price.toLocaleString("id-ID")}`;
+  const eventTimeDisplay = event.time?.trim() || "Waktu belum ditentukan";
 
   const registrationDeadlineFormatted = event.registrationDeadline
     ? new Date(`${event.registrationDeadline}T00:00:00`).toLocaleDateString("id-ID", {
@@ -445,9 +431,8 @@ function EventDetailContent({ params }: Props) {
         eventTitle: event.title,
         category: event.category,
         date: formattedDate,
-        time: event.time || "Waktu belum ditentukan",
+        time: eventTimeDisplay,
         location: event.location,
-        eventPrice: Number(event.price) || 0,
         registeredAt: new Date().toISOString().slice(0, 10),
         ticketStatus: "active",
       };
@@ -455,8 +440,6 @@ function EventDetailContent({ params }: Props) {
         addRegisteredTicket(user.id, ticket);
       }
       setEvent(response);
-      setTicketCode(ticket.ticketId);
-      setRegisteredTicket(ticket);
       setIsRegistered(true);
       setRegistrationSuccess(true);
     } catch (registrationError) {
@@ -670,18 +653,16 @@ function EventDetailContent({ params }: Props) {
                 </div>
               </div>
 
-              {/* 4. Biaya Pendaftaran */}
+              {/* 4. Waktu Pelaksanaan */}
               <div className="flex items-start gap-3 p-1">
                 <div className="w-8 h-8 rounded-lg bg-emerald-100/70 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
                 <div className="min-w-0">
-                  <span className="text-[11px] font-medium text-gray-400 block">Biaya Pendaftaran</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs sm:text-sm font-extrabold text-emerald-700">{priceDisplay}</span>
-                  </div>
+                  <span className="text-[11px] font-medium text-gray-400 block">Waktu Pelaksanaan</span>
+                  <span className="text-xs sm:text-sm font-bold text-gray-900 block">{eventTimeDisplay}</span>
                 </div>
               </div>
 
@@ -796,13 +777,14 @@ function EventDetailContent({ params }: Props) {
               ) : isLoggedIn && isRegistered ? (
                 <button
                   type="button"
-                  onClick={() => setShowTicketModal(true)}
-                  className="flex-1 py-3 px-6 bg-blue-700 text-white font-bold text-sm rounded-xl hover:bg-blue-800 transition shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                  disabled
+                  aria-disabled="true"
+                  className="flex-1 py-3 px-6 bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-sm rounded-xl flex items-center justify-center gap-2 cursor-default select-none"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Lihat E-Ticket (Terdaftar)
+                  Anda Sudah Terdaftar
                 </button>
               ) : isClosed ? (
                 <button
@@ -1304,34 +1286,7 @@ function EventDetailContent({ params }: Props) {
 
       </div>
 
-      {/* Ticket Modal */}
-      {showTicketModal && registeredTicket && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white border border-gray-200 rounded-2xl max-w-sm w-full p-6 shadow-2xl flex flex-col gap-5 animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h3 className="text-base font-bold text-gray-900">E-Ticket Resmi</h3>
-              <button type="button" onClick={() => setShowTicketModal(false)} className="text-gray-400 hover:text-gray-600 cursor-pointer">✕</button>
-            </div>
-            <div className="flex flex-col items-center gap-3 text-center">
-              <p className="text-sm font-bold text-gray-900">{registeredTicket.eventTitle}</p>
-              <div className="w-full py-4 px-3 bg-gray-50 border border-dashed border-gray-300 rounded-xl">
-                <span className="block text-[10px] font-bold uppercase tracking-widest text-gray-500">Kode Tiket</span>
-                <span className="mt-1 block font-mono font-extrabold text-gray-900 text-lg tracking-wider">#{registeredTicket.ticketId}</span>
-              </div>
-              <p className="text-xs text-gray-500">{registeredTicket.date} • {registeredTicket.time}</p>
-              <button
-                type="button"
-                onClick={() => setShowTicketModal(false)}
-                className="w-full mt-2 py-2.5 bg-blue-700 text-white text-xs font-bold rounded-lg hover:bg-blue-800 transition"
-              >
-                Tutup E-Ticket
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Registration Confirmation Modal */}
+      {/* Registration Confirmation & Success Pop-up */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-white border border-gray-200 rounded-2xl max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 animate-in fade-in zoom-in-95">
@@ -1339,33 +1294,23 @@ function EventDetailContent({ params }: Props) {
               <>
                 <div className="flex items-center justify-between border-b border-gray-100 pb-3">
                   <h3 className="text-base font-bold text-gray-900">
-                    Konfirmasi {event.price === 0 ? "Pendaftaran" : "Pembelian Tiket"}
+                    Konfirmasi Pendaftaran
                   </h3>
                   <button type="button" onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 cursor-pointer">✕</button>
                 </div>
 
                 <div className="flex flex-col gap-3 text-sm">
-                  <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-1">
-                    <span className="font-bold text-gray-900">{event.title}</span>
-                    <span className="text-gray-500 text-xs flex items-center gap-1">
+                  <p className="text-gray-700 leading-relaxed">
+                    Apakah Anda yakin ingin mendaftar pada event berikut?
+                  </p>
+                  <div className="p-4 bg-gray-50 border border-gray-200 rounded-xl flex flex-col gap-1.5">
+                    <span className="font-bold text-gray-900 text-base leading-snug">{event.title}</span>
+                    <span className="text-gray-600 text-xs flex items-center gap-1.5">
                       📅 {formattedDate}
                     </span>
-                    <span className="text-gray-500 text-xs flex items-center gap-1">
-                      📍 {event.location}
+                    <span className="text-gray-600 text-xs flex items-center gap-1.5">
+                      🕒 {eventTimeDisplay}
                     </span>
-                  </div>
-
-                  <div className="flex justify-between py-2 border-b border-gray-100 text-sm">
-                    <span className="text-gray-500">Nama Pendaftar:</span>
-                    <span className="font-semibold text-gray-900">{user?.name || "-"}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-gray-100 text-sm">
-                    <span className="text-gray-500">Email Kampus:</span>
-                    <span className="font-semibold text-gray-900">{user?.email || "-"}</span>
-                  </div>
-                  <div className="flex justify-between py-2 text-sm">
-                    <span className="text-gray-500">Total Biaya:</span>
-                    <span className={`font-extrabold text-base ${event.price === 0 ? "text-emerald-700" : "text-gray-900"}`}>{priceDisplay}</span>
                   </div>
                 </div>
 
@@ -1373,7 +1318,8 @@ function EventDetailContent({ params }: Props) {
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="flex-1 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer transition"
+                    disabled={isRegistering}
+                    className="flex-1 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer transition disabled:opacity-50"
                   >
                     Batal
                   </button>
@@ -1383,37 +1329,32 @@ function EventDetailContent({ params }: Props) {
                     onClick={handleConfirmRegistration}
                     className="flex-1 py-2.5 bg-blue-700 text-white rounded-lg text-sm font-bold hover:bg-blue-800 cursor-pointer transition disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isRegistering ? "Memproses..." : "Konfirmasi Sekarang"}
+                    {isRegistering ? "Memproses..." : "Ya, Daftar"}
                   </button>
                 </div>
               </>
             ) : (
-              <div className="text-center flex flex-col items-center gap-4 py-4">
+              <div className="text-center flex flex-col items-center gap-4 py-2">
                 <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">✓</div>
-                <div>
+                <div className="space-y-2">
                   <h3 className="text-lg font-bold text-gray-900">Pendaftaran Berhasil!</h3>
-                  <p className="text-sm text-gray-500 mt-1">Tiket event telah diterbitkan dan tersimpan di akun Anda.</p>
+                  <p className="text-sm text-gray-600 leading-relaxed">
+                    Selamat, Anda telah berhasil mendaftar pada event{" "}
+                    <span className="font-bold text-gray-900">{event.title}</span>.
+                  </p>
                 </div>
-                <div className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-center">
-                  <p className="text-xs text-gray-400 mb-1">KODE TIKET RESMI</p>
-                  <p className="text-lg font-mono font-bold text-gray-900">{ticketCode}</p>
-                  <p className="text-xs text-gray-500 mt-1">Tunjukkan kode ini saat registrasi ulang</p>
+                <div className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl text-left flex flex-col gap-1.5">
+                  <p className="text-sm font-bold text-gray-900">{event.title}</p>
+                  <p className="text-xs text-gray-600">📅 {formattedDate}</p>
+                  <p className="text-xs text-gray-600">🕒 {eventTimeDisplay}</p>
                 </div>
-                <div className="flex gap-2 w-full">
-                  <Link
-                    href="/profil"
-                    className="flex-1 py-2.5 bg-blue-700 text-white rounded-lg text-sm font-bold hover:bg-blue-800 text-center transition"
-                  >
-                    Lihat di Profil Saya
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    className="flex-1 py-2.5 border border-gray-200 rounded-lg text-sm font-semibold text-gray-700 hover:bg-gray-50 cursor-pointer transition"
-                  >
-                    Tutup
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="w-full py-2.5 bg-blue-700 text-white rounded-lg text-sm font-bold hover:bg-blue-800 cursor-pointer transition"
+                >
+                  Selesai
+                </button>
               </div>
             )}
           </div>
@@ -1445,8 +1386,6 @@ function EventDetailContent({ params }: Props) {
                       }`}>
                         {reg.ticketStatus === "active" ? "Aktif" : reg.ticketStatus === "completed" ? "Selesai" : "Dibatalkan"}
                       </span>
-                      <span>•</span>
-                      <span>Tiket: #{reg.ticketId}</span>
                       <span>•</span>
                       <span>Daftar: {reg.registeredAt}</span>
                     </p>

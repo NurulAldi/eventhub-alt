@@ -56,9 +56,8 @@ function EventListContent() {
   const [selectedStatus, setSelectedStatus] = useState<string[]>(
     initialStatus ? [initialStatus] : []
   );
-  const [selectedPriceFilter, setSelectedPriceFilter] = useState<"semua" | "gratis" | "berbayar">("semua");
-  const [sortBy, setSortBy] = useState<"terbaru" | "populer" | "deadline-terdekat" | "harga-rendah">(
-    initialSort as "terbaru" | "populer" | "deadline-terdekat" | "harga-rendah"
+  const [sortBy, setSortBy] = useState<"terbaru" | "populer" | "deadline-terdekat">(
+    (initialSort === "populer" || initialSort === "deadline-terdekat" ? initialSort : "terbaru")
   );
   const [pendingSearch, setPendingSearch] = useState<string>(initialSearch);
 
@@ -74,7 +73,6 @@ function EventListContent() {
   const [appliedStatus, setAppliedStatus] = useState<string[]>(
     initialStatus ? [initialStatus] : []
   );
-  const [appliedPriceFilter, setAppliedPriceFilter] = useState<"semua" | "gratis" | "berbayar">("semua");
   const [appliedSearch, setAppliedSearch] = useState<string>(initialSearch);
 
   // Data states
@@ -96,7 +94,6 @@ function EventListContent() {
         if (isMounted) setIsLoading(true);
         return apiGetEvents({
           category: appliedCategories.length === 1 ? appliedCategories[0] : "Semua",
-          price: appliedPriceFilter,
           sortBy: sortBy,
           search: appliedSearch,
         });
@@ -146,7 +143,7 @@ function EventListContent() {
       });
 
     return () => { isMounted = false; };
-  }, [appliedCategories, appliedTypes, appliedStatus, appliedPriceFilter, sortBy, appliedSearch, refreshKey]);
+  }, [appliedCategories, appliedTypes, appliedStatus, sortBy, appliedSearch, refreshKey]);
 
   const handleKeywordSearch = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -170,11 +167,9 @@ function EventListContent() {
     setSelectedStatus([]);
     setAppliedTypes([]);
     setAppliedStatus([]);
-    setSelectedPriceFilter("semua");
     setPendingSearch("");
     setSearchBarInput("");
     setAppliedCategories([]);
-    setAppliedPriceFilter("semua");
     setAppliedSearch("");
     setIsSearchModeActive(false);
   };
@@ -224,7 +219,7 @@ function EventListContent() {
   const visibleEvents = events.slice((currentPage - 1) * eventsPerPage, currentPage * eventsPerPage);
 
   const isSearchMode = isSearchModeActive && Boolean(appliedSearch.trim());
-  const hasActiveFilters = appliedCategories.length > 0 || appliedTypes.length > 0 || appliedStatus.length > 0 || appliedPriceFilter !== "semua" || Boolean(appliedSearch.trim());
+  const hasActiveFilters = appliedCategories.length > 0 || appliedTypes.length > 0 || appliedStatus.length > 0 || Boolean(appliedSearch.trim());
 
   return (
     <div className="bg-gray-50 min-h-screen">
@@ -295,14 +290,13 @@ function EventListContent() {
                   value={sortBy}
                   onChange={(e) => {
                     setIsLoading(true);
-                    setSortBy(e.target.value as "terbaru" | "populer" | "deadline-terdekat" | "harga-rendah");
+                    setSortBy(e.target.value as "terbaru" | "populer" | "deadline-terdekat");
                   }}
                   className="text-xs font-semibold bg-white border border-gray-200 rounded-lg px-3 py-1.5 text-gray-700 outline-none cursor-pointer hover:border-blue-300"
                 >
                   <option value="terbaru">Paling Relevan</option>
                   <option value="populer">Paling Populer</option>
                   <option value="deadline-terdekat">Deadline Terdekat</option>
-                  <option value="harga-rendah">Biaya Terendah</option>
                 </select>
               </div>
             </div>
@@ -652,37 +646,6 @@ function EventListContent() {
                       ))}
                     </div>
                   </div>
-
-                  <div className="h-px bg-gray-100" />
-
-                  {/* Biaya */}
-                  <div className="flex flex-col gap-2.5">
-                    <span className="text-xs font-bold text-gray-900 uppercase tracking-wider">Biaya</span>
-                    <div className="flex flex-col gap-2">
-                      {[
-                        { label: "Semua Biaya", value: "semua" },
-                        { label: "Gratis", value: "gratis" },
-                        { label: "Berbayar", value: "berbayar" },
-                      ].map((opt) => (
-                        <label key={opt.value} className="flex items-center gap-2.5 text-sm text-gray-700 cursor-pointer">
-                          <input
-                            type="radio"
-                            name="priceFilter"
-                            checked={selectedPriceFilter === opt.value}
-                            onChange={() => {
-                              const nextPrice = opt.value as "semua" | "gratis" | "berbayar";
-                              setSelectedPriceFilter(nextPrice);
-                              setAppliedPriceFilter(nextPrice);
-                              setCurrentPage(1);
-                              setIsLoading(true);
-                            }}
-                            className="w-4 h-4 accent-blue-600"
-                          />
-                          <span>{opt.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
                 </div>
               </aside>
 
@@ -736,7 +699,7 @@ function EventListContent() {
                       value={sortBy}
                       onChange={(e) => {
                         setIsLoading(true);
-                        setSortBy(e.target.value as "terbaru" | "populer" | "deadline-terdekat" | "harga-rendah");
+                        setSortBy(e.target.value as "terbaru" | "populer" | "deadline-terdekat");
                         setCurrentPage(1);
                       }}
                       className="text-xs font-semibold bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-gray-700 outline-none cursor-pointer hover:border-blue-300 transition"
@@ -744,7 +707,6 @@ function EventListContent() {
                       <option value="terbaru">Terbaru</option>
                       <option value="populer">Paling Populer</option>
                       <option value="deadline-terdekat">Deadline Terdekat</option>
-                      <option value="harga-rendah">Biaya Terendah</option>
                     </select>
                   </div>
                 </div>
@@ -806,12 +768,6 @@ function EventListContent() {
                         </button>
                       </span>
                     ))}
-                    {appliedPriceFilter !== "semua" && (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-200 text-xs font-medium">
-                        Biaya: {appliedPriceFilter}
-                        <button type="button" onClick={() => { setAppliedPriceFilter("semua"); setSelectedPriceFilter("semua"); }} className="hover:text-gray-500 cursor-pointer">✕</button>
-                      </span>
-                    )}
                     {appliedStatus.length > 0 && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">
                         Status: {appliedStatus[0]}

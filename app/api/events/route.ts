@@ -39,7 +39,6 @@ export async function GET(request: NextRequest) {
     const filters: EventFilters = {
       category: searchParams.get("category") || undefined,
       search: searchParams.get("search") || undefined,
-      price: (searchParams.get("price") as EventFilters["price"]) || undefined,
       location: (searchParams.get("location") as EventFilters["location"]) || undefined,
       status: searchParams.get("status") || undefined,
       sortBy: (searchParams.get("sortBy") as EventFilters["sortBy"]) || undefined,

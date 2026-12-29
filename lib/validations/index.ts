@@ -215,12 +215,6 @@ const createEventBaseSchema = z.object({
     .refine((value) => isSafeImageUrl(value), {
       message: "URL poster event harus menggunakan HTTP(S) atau path lokal yang valid.",
     }),
-  price: z
-    .number()
-    .int({ message: "Harga event harus berupa bilangan bulat." })
-    .min(0, { message: "Harga event harus berupa angka positif atau 0 (gratis)." })
-    .max(2147483647, { message: "Harga event melebihi batas maksimal." })
-    .default(0),
   organizer: z
     .string()
     .trim()
@@ -288,11 +282,6 @@ const updateEventFields = {
   longitude: createEventBaseSchema.shape.longitude,
   eventMode: z.enum(["offline", "online", "hybrid"]),
   image: createEventBaseSchema.shape.image,
-  price: z
-    .number()
-    .int({ message: "Harga event harus berupa bilangan bulat." })
-    .min(0, { message: "Harga event harus berupa angka positif atau 0 (gratis)." })
-    .max(2147483647, { message: "Harga event melebihi batas maksimal." }),
   organizer: createEventBaseSchema.shape.organizer,
   quota: z
     .number()
