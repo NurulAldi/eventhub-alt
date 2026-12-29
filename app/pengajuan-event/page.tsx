@@ -10,7 +10,6 @@ import type { EventTimeZone } from "@/types";
 import {
   getEventSubmissionWindowError,
   getEventTimeZoneAbbreviation,
-  isEventTimeZone,
 } from "@/lib/event-time";
 import { saveSubmittedEvent } from "@/lib/submissions";
 import { isHttpUrl } from "@/lib/http-url";
@@ -30,8 +29,37 @@ const participantTargets = [
   "Pelajar dan mahasiswa",
   "Umum",
 ];
-const hourOptions = Array.from({ length: 24 }, (_, index) => String(index).padStart(2, "0"));
-const minuteOptions = ["00", "15", "30", "45"];
+const TIME_PRESETS = [
+  { label: "Pagi", range: "08:00 - 12:00", start: "08:00", end: "12:00" },
+  { label: "Siang", range: "13:00 - 17:00", start: "13:00", end: "17:00" },
+  { label: "Seharian", range: "08:00 - 17:00", start: "08:00", end: "17:00" },
+  { label: "Malam", range: "19:00 - 21:00", start: "19:00", end: "21:00" },
+] as const;
+
+const TIME_ZONE_OPTIONS: Array<{ value: EventTimeZone; label: string; title: string }> = [
+  { value: "Asia/Jakarta", label: "WIB", title: "Waktu Indonesia Barat" },
+  { value: "Asia/Makassar", label: "WITA", title: "Waktu Indonesia Tengah" },
+  { value: "Asia/Jayapura", label: "WIT", title: "Waktu Indonesia Timur" },
+];
+
+const formatTimeDuration = (start: string, end: string, durationDays: number): string | null => {
+  const startMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(start);
+  const endMatch = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(end);
+  if (!startMatch || !endMatch) return null;
+  const startMinutes = Number(startMatch[1]) * 60 + Number(startMatch[2]);
+  const endMinutes = Number(endMatch[1]) * 60 + Number(endMatch[2]);
+  if (durationDays > 1) {
+    return `${durationDays} hari`;
+  }
+  const diff = endMinutes - startMinutes;
+  if (diff <= 0) return null;
+  const hours = Math.floor(diff / 60);
+  const minutes = diff % 60;
+  if (hours > 0 && minutes > 0) return `${hours} jam ${minutes} menit`;
+  if (hours > 0) return `${hours} jam`;
+  return `${minutes} menit`;
+};
+
 const makeBlock = (type: DescriptionBlock["type"] = "paragraph", id = `block-${type}`): DescriptionBlock => ({
   id,
   type,
@@ -42,8 +70,12 @@ const parseList = (value: string | string[] | undefined) => {
   return value ? value.split("\n").map((item) => item.trim()).filter(Boolean) : [];
 };
 const parseTimeRange = (value: string | undefined): [string, string] => {
-  const match = (value || "").match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
-  return match ? [match[1], match[2]] : ["", ""];
+  const match = (value || "").match(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/);
+  if (!match) return ["", ""];
+  return [
+    `${match[1].padStart(2, "0")}:${match[2]}`,
+    `${match[3].padStart(2, "0")}:${match[4]}`,
+  ];
 };
 // Nilai yang tidak tersedia pada data lama ditampilkan sebagai kolom kosong,
 // bukan mengambil opsi pertama pada <select>.
@@ -167,11 +199,7 @@ const createInitialForm = (organizer = "") => ({
   durationDays: "1",
   timeZone: "Asia/Jakarta" as EventTimeZone,
   time: "",
-  startHour: "",
-  startMinute: "",
   endTime: "",
-  endHour: "",
-  endMinute: "",
   registrationDeadline: "",
   location: "",
   latitude: null as number | null,
@@ -299,8 +327,6 @@ function EventSubmissionContent() {
         setError("Event ini belum memiliki sampul. Unggah sampul baru sebelum menyimpan perubahan.");
       }
       const [startTime = "", endTime = ""] = parseTimeRange(event.time);
-      const [startHour = "", startMinute = ""] = startTime.split(":");
-      const [endHour = "", endMinute = ""] = endTime.split(":");
       // Form diisi utuh dari data event lalu dipasang sekali, agar peta tidak
       // pernah dirender dengan nilai default atau dirender ulang saat mode/titik berubah.
       setForm({
@@ -324,11 +350,7 @@ function EventSubmissionContent() {
         durationDays: String(event.durationDays ?? 1),
         timeZone: event.timeZone || "Asia/Jakarta",
         time: startTime,
-        startHour,
-        startMinute,
         endTime,
-        endHour,
-        endMinute,
         registrationDeadline: event.registrationDeadline || "",
         location: event.location,
         latitude: event.latitude ?? null,
@@ -484,10 +506,10 @@ function EventSubmissionContent() {
       showValidationError("Waktu selesai harus setelah waktu mulai.");
       return;
     }
-    if (form.eventType === "event" && ![form.time, form.endTime].every((value) => /^\d{2}:\d{2}$/.test(value) && minuteOptions.includes(value.slice(3)))) {
-      nextFieldErrors.time = "Pilih jam dan menit mulai yang valid.";
-      nextFieldErrors.endTime = "Pilih jam dan menit selesai yang valid.";
-      showValidationError("Waktu harus menggunakan format 24 jam dengan interval 15 menit.");
+    if (form.eventType === "event" && ![form.time, form.endTime].every((value) => /^([01]\d|2[0-3]):([0-5]\d)$/.test(value))) {
+      nextFieldErrors.time = "Masukkan waktu mulai yang valid (format 24 jam).";
+      nextFieldErrors.endTime = "Masukkan waktu selesai yang valid (format 24 jam).";
+      showValidationError("Waktu mulai dan selesai harus menggunakan format 24 jam (HH:mm).");
       return;
     }
     if (form.eventType === "event" && (!Number.isInteger(Number(form.durationDays)) || Number(form.durationDays) < 1)) {
@@ -837,87 +859,117 @@ function EventSubmissionContent() {
             )}
             {form.eventType === "event" && (
             <>
-            <div className="flex flex-col gap-1">
-              <span className="text-xs font-medium">{requiredLabel("Waktu mulai")}</span>
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  required
-                  aria-label="Jam mulai"
-                  value={form.startHour}
-                  onChange={(e) => {
-                    const startHour = e.target.value;
-                    update("startHour", startHour);
-                    update("time", startHour && form.startMinute ? `${startHour}:${form.startMinute}` : "");
-                  }}
-                  className={getFieldClass("time")}
+            <div className="sm:col-span-2 flex flex-col gap-3 rounded-lg border border-[#E4DCCF] bg-[#F7F4EE]/60 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-bold text-[#29374A]">
+                    Waktu pelaksanaan <span className="text-red-600">*</span>
+                  </span>
+                  <p className="text-[11px] text-[#6F7580] mt-0.5">
+                    Ketik langsung jam (24 jam), pilih lewat ikon jam, atau gunakan preset cepat.
+                  </p>
+                </div>
+                <div
+                  role="group"
+                  aria-label="Zona waktu"
+                  className="inline-flex rounded-md border border-[#E4DCCF] bg-[#FFFCF6] p-0.5"
                 >
-                  <option value="">Jam</option>
-                  {hourOptions.map((hour) => <option key={hour} value={hour}>{hour}</option>)}
-                </select>
-                <select
-                  required
-                  aria-label="Menit mulai"
-                  value={form.startMinute}
-                  onChange={(e) => {
-                    const startMinute = e.target.value;
-                    update("startMinute", startMinute);
-                    update("time", form.startHour && startMinute ? `${form.startHour}:${startMinute}` : "");
-                  }}
-                  className={getFieldClass("time")}
-                >
-                  <option value="">Menit</option>
-                  {minuteOptions.map((minute) => <option key={minute} value={minute}>{minute}</option>)}
-                </select>
+                  {TIME_ZONE_OPTIONS.map((tz) => {
+                    const active = form.timeZone === tz.value;
+                    return (
+                      <button
+                        key={tz.value}
+                        type="button"
+                        title={tz.title}
+                        aria-pressed={active}
+                        onClick={() => update("timeZone", tz.value)}
+                        className={`px-2.5 py-1 text-xs font-semibold rounded transition cursor-pointer ${
+                          active
+                            ? "bg-[#315E9E] text-white shadow-xs"
+                            : "text-[#6F7580] hover:text-[#29374A]"
+                        }`}
+                      >
+                        {tz.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-xs font-medium">{requiredLabel("Waktu selesai")}</span>
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  required
-                  aria-label="Jam selesai"
-                  value={form.endHour}
-                  onChange={(e) => {
-                    const endHour = e.target.value;
-                    update("endHour", endHour);
-                    update("endTime", endHour && form.endMinute ? `${endHour}:${form.endMinute}` : "");
-                  }}
-                  className={getFieldClass("endTime")}
-                >
-                  <option value="">Jam</option>
-                  {hourOptions.map((hour) => <option key={hour} value={hour}>{hour}</option>)}
-                </select>
-                <select
-                  required
-                  aria-label="Menit selesai"
-                  value={form.endMinute}
-                  onChange={(e) => {
-                    const endMinute = e.target.value;
-                    update("endMinute", endMinute);
-                    update("endTime", form.endHour && endMinute ? `${form.endHour}:${endMinute}` : "");
-                  }}
-                  className={getFieldClass("endTime")}
-                >
-                  <option value="">Menit</option>
-                  {minuteOptions.map((minute) => <option key={minute} value={minute}>{minute}</option>)}
-                </select>
+
+              <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-end gap-2.5">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-semibold text-[#6F7580]">Mulai</span>
+                  <input
+                    required
+                    type="time"
+                    aria-label="Waktu mulai"
+                    value={form.time}
+                    onChange={(e) => update("time", e.target.value)}
+                    className={`${getFieldClass("time")} cursor-pointer`}
+                  />
+                </label>
+                <span className="hidden sm:flex items-center justify-center pb-2.5 text-xs font-semibold text-[#92959C]">
+                  s.d.
+                </span>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[11px] font-semibold text-[#6F7580]">Selesai</span>
+                  <input
+                    required
+                    type="time"
+                    aria-label="Waktu selesai"
+                    value={form.endTime}
+                    onChange={(e) => update("endTime", e.target.value)}
+                    className={`${getFieldClass("endTime")} cursor-pointer`}
+                  />
+                </label>
               </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-medium text-[#6F7580] mr-1">Pilihan cepat:</span>
+                {TIME_PRESETS.map((preset) => {
+                  const isSelected = form.time === preset.start && form.endTime === preset.end;
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        update("time", preset.start);
+                        update("endTime", preset.end);
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition cursor-pointer ${
+                        isSelected
+                          ? "bg-[#315E9E] text-white border-[#315E9E]"
+                          : "bg-[#FFFCF6] text-[#29374A] border-[#E4DCCF] hover:border-[#315E9E]/50 hover:bg-[#F0E9DC]"
+                      }`}
+                    >
+                      {preset.label} ({preset.range})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {form.time && form.endTime && (() => {
+                const days = Number(form.durationDays) || 1;
+                const invalidSameDay = days <= 1 && form.endTime <= form.time;
+                if (invalidSameDay) {
+                  return (
+                    <p className="text-xs font-medium text-red-600">
+                      Waktu selesai harus setelah waktu mulai untuk event 1 hari.
+                    </p>
+                  );
+                }
+                const durationText = formatTimeDuration(form.time, form.endTime, days);
+                return (
+                  <p className="text-xs text-[#29374A] font-medium">
+                    Jadwal:{" "}
+                    <span className="font-bold">
+                      {form.time} - {form.endTime} {getEventTimeZoneAbbreviation(form.timeZone)}
+                    </span>
+                    {durationText && <span className="text-[#6F7580]"> · {durationText}</span>}
+                  </p>
+                );
+              })()}
             </div>
-            <label className="flex flex-col gap-1">
-              {requiredLabel("Zona waktu")}
-              <select
-                required
-                value={form.timeZone}
-                onChange={(e) => {
-                  if (isEventTimeZone(e.target.value)) update("timeZone", e.target.value);
-                }}
-                className={getFieldClass("timeZone")}
-              >
-                <option value="Asia/Jakarta">WIB (Waktu Indonesia Barat)</option>
-                <option value="Asia/Makassar">WITA (Waktu Indonesia Tengah)</option>
-                <option value="Asia/Jayapura">WIT (Waktu Indonesia Timur)</option>
-              </select>
-            </label>
             <label className="flex flex-col gap-1">{requiredLabel("Lokasi event")}<input required={form.eventMode !== "online"} disabled={form.eventMode === "online"} value={form.eventMode === "online" ? "Online" : form.location} onChange={(e) => update("location", e.target.value)} placeholder="Gedung atau ruangan" className={`${getFieldClass("location")} disabled:cursor-not-allowed disabled:bg-[#EAE2D4] disabled:text-[#92959C]`} /></label>
             {form.eventType === "event" && (form.eventMode === "online" || form.eventMode === "hybrid") && (
               <label className="flex flex-col gap-1">{requiredLabel("Link event (Zoom/Meet/Stream)")}<input required type="url" value={form.eventLink} onChange={(e) => update("eventLink", e.target.value)} placeholder="https://..." className={getFieldClass("eventLink")} /></label>

@@ -235,7 +235,6 @@ export function validateEventInput(
     if (!value) return null;
     const match = value.match(/^([01]\d|2[0-3]):([0-5]\d)\s*-\s*([01]\d|2[0-3]):([0-5]\d)(?:\s*(?:WIB|WITA|WIT))?$/);
     if (!match) return null;
-    if (Number(match[2]) % 5 !== 0 || Number(match[4]) % 5 !== 0) return null;
     return {
       start: Number(match[1]) * 60 + Number(match[2]),
       end: Number(match[3]) * 60 + Number(match[4]),
