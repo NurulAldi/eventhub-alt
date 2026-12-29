@@ -86,15 +86,17 @@ export async function GET() {
     const rows = await query<{
       id: string;
       user_id: string | null;
+      user_email: string | null;
       name: string;
       category: string;
       rating: number | null;
       message: string;
       created_at: Date;
     }>(
-      `SELECT id, user_id, name, category, rating, message, created_at
-       FROM site_feedback
-       ORDER BY created_at DESC
+      `SELECT f.id, f.user_id, u.email AS user_email, f.name, f.category, f.rating, f.message, f.created_at
+       FROM site_feedback f
+       LEFT JOIN users u ON f.user_id = u.id
+       ORDER BY f.created_at DESC
        LIMIT 200`
     );
 
@@ -110,6 +112,36 @@ export async function GET() {
     console.error("[API_GET_FEEDBACK_ERROR]:", error);
     return NextResponse.json(
       { error: "Gagal memuat daftar feedback." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    await requireAdmin();
+    const id = request.nextUrl.searchParams.get("id")?.trim();
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
+      return NextResponse.json({ error: "ID feedback tidak valid." }, { status: 400 });
+    }
+
+    const deleted = await queryOne<{ id: string }>(
+      `DELETE FROM site_feedback WHERE id = $1 RETURNING id`,
+      [id]
+    );
+    if (!deleted) {
+      return NextResponse.json({ error: "Feedback tidak ditemukan." }, { status: 404 });
+    }
+
+    return NextResponse.json({ ok: true, id: deleted.id }, { status: 200 });
+  } catch (error) {
+    const authError = authErrorResponse(error);
+    if (authError) {
+      return NextResponse.json({ error: authError.error }, { status: authError.status });
+    }
+    console.error("[API_DELETE_FEEDBACK_ERROR]:", error);
+    return NextResponse.json(
+      { error: "Gagal menghapus feedback." },
       { status: 500 }
     );
   }
